@@ -1,12 +1,13 @@
 import { createGlobe, calmMotion } from './globe.js';
 import { createFlatMap } from './flatmap.js';
 import { createCatchup } from './catchup.js';
+import { createFilms } from './films.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const get = async u => { const r = await fetch(u), j = await r.json(); if (!r.ok) throw new Error(j.error); return j; };
 const NEWS = '<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M7 9h7M7 12.500h7M7 16h4"/>';
-const CATS = { ai: 'AI', code: 'Coding', tech: 'Tech', gaming: 'Gaming', movies: 'Movies', music: 'Music', sports: 'Sports', auto: 'Cars & bikes', wow: 'Crazy stuff', space: 'Space', startups: 'Startups', careers: 'Jobs & campus', law: 'Law' };
+const CATS = { ai: 'AI', code: 'Coding', tech: 'Tech', gaming: 'Gaming', movies: 'Movies', music: 'Music', sports: 'Sports', auto: 'Cars & bikes', wow: 'Crazy stuff', space: 'Space', startups: 'Startups', careers: 'Jobs', law: 'Law' };
 const ICON = {
   all: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/>',
   tech: '<rect x="6" y="6" width="12" height="12" rx="2"/><path d="M9 2v4M15 2v4M9 18v4M15 18v4M2 9h4M2 15h4M18 9h4M18 15h4"/>',
@@ -27,14 +28,14 @@ Object.assign(ICON, {
   careers: '<path d="m2 9 10-5 10 5-10 5zM6 11.500V17c3 2.500 9 2.500 12 0v-5.500M22 9v6"/>'
 });
 const icon = c => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[c] ?? ICON.all}</svg>`;
-const TA = { all: 'அனைத்தும்', news: 'செய்திகள்', tech: 'தொழில்நுட்பம்', movies: 'சினிமா', music: 'இசை', ai: 'ஏஐ', code: 'நிரலாக்கம்', gaming: 'கேமிங்', auto: 'வாகனங்கள்', wow: 'வினோதம்', space: 'அறிவியல்', startups: 'ஸ்டார்ட்அப்', careers: 'வேலை & கல்வி', law: 'சட்டம்', sports: 'விளையாட்டு' };
+const TA = { all: 'அனைத்தும்', news: 'செய்திகள்', tech: 'தொழில்நுட்பம்', movies: 'சினிமா', music: 'இசை', films: 'புதுப் படங்கள்', ai: 'ஏஐ', code: 'நிரலாக்கம்', gaming: 'கேமிங்', auto: 'வாகனங்கள்', wow: 'வினோதம்', space: 'அறிவியல்', startups: 'ஸ்டார்ட்அப்', careers: 'வேலை & கல்வி', law: 'சட்டம்', sports: 'விளையாட்டு' };
 let mode = 'tn', lang = 'en'; try { mode = localStorage.mode ?? 'tn'; lang = /ta/.test(localStorage.lang) ? 'ta' : 'en'; } catch {}
 if (!['tn', 'in', 'world'].includes(mode)) mode = 'tn';
 const tamil = () => mode === 'tn' && lang === 'ta';
 const edId = () => tamil() ? 'ta' : mode;
 const say = (e, t) => tamil() ? t : e;
-const catName = c => tamil() ? TA[c] : c === 'all' ? 'All' : c === 'news' ? 'News' : c === 'movies' && mode === 'tn' ? 'Kollywood' : CATS[c];
-const cats = () => ['news', ...Object.keys(CATS)];
+const catName = c => tamil() ? TA[c] : c === 'all' ? 'All' : c === 'news' ? 'News' : c === 'films' ? 'Releases' : c === 'movies' && mode === 'tn' ? 'Kollywood' : CATS[c];
+const cats = () => ['news', ...Object.keys(CATS)].flatMap(c => c === 'movies' ? [c, 'films'] : [c]);
 const ago = t => { const m = Math.max(1, Math.round((Date.now() - t) / 6e4)); if (tamil()) return m < 60 ? `${m} நிமிடம் முன்` : m < 1440 ? `${Math.round(m / 60)} மணி நேரம் முன்` : `${Math.round(m / 1440)} நாள் முன்`;
   return m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} hr ago` : m < 2880 ? 'Yesterday' : `${Math.round(m / 1440)} days ago`; };
 
@@ -74,14 +75,20 @@ function render(top = true) {
   $('cats').innerHTML = ['all', ...cats()].map(c => `<button role="tab" aria-selected="${c === cat}" data-cat="${c}">${catName(c)}</button>`).join('');
   const v = $('view'), y = v.scrollTop, home = mode === 'world' ? world : editions[edId()], d = open ? open.data : home, title = (open?.area && (tamil() ? open.area.ta : open.area.name)) ?? open?.place?.name ?? (open && `“${open.query}”`);
   let body;
-  if ((open ?? home)?.error) body = `<p>${esc((open ?? home).error)}</p><button class="back" data-retry>Try again</button>`;
+  if (cat === 'films') body = '';
+  else if ((open ?? home)?.error) body = `<p>${esc((open ?? home).error)}</p><button class="back" data-retry>Try again</button>`;
   else if (!d || (!d.stories.length && d.late)) body = waiting;
   else if (open?.query) { const l = cat === 'all' ? d.stories : d.stories.filter(s => s.cat === cat); body = l.map(s => story(s)).join('') || '<p>Nothing found in the past two weeks. Try fewer words, or the All tab.</p>'; }
   else body = listHTML(d.stories, !open);
+  if (cat === 'films') { const at = document.activeElement?.closest('#view button')?.dataset, sel = at && Object.entries(at).map(([k, x]) => `[data-${k}="${CSS.escape(x)}"]`)[0]; v.innerHTML = films.html(); v.scrollTop = top ? 0 : y; if (sel) v.querySelector(sel)?.focus({ preventScroll: true }); return; }
+  if (cat === 'movies' && !open) body = `<button class="toFilms" data-cat="films"><b>${say('Film releases', 'புதுப் படங்கள்')}</b><span>${films.soon() ? say(`${films.soon()} out this week`, `இந்த வாரம் ${films.soon()}`) : say('See what’s coming', 'பார்க்க')}</span></button>` + body;
   v.innerHTML = (open ? `<button class="back" data-back>${mode === 'world' ? 'Back to world news' : mode === 'in' ? 'Back to India' : say('Back to all Tamil Nadu', 'தமிழ்நாடு முழுவதும்')}</button>` : '') + (open || mode !== 'world' ? `<div class="top"><h2 ${tamil() ? 'lang="ta"' : ''}>${esc(title || say(mode === 'in' ? 'India today' : 'Tamil Nadu today', 'இன்றைய தமிழ்நாடு'))}</h2>${mode === 'tn' ? `<div class="lang" role="group" aria-label="Language"><button data-lang="en" aria-pressed="${lang === 'en'}">English</button><button data-lang="ta" lang="ta" aria-pressed="${lang === 'ta'}">தமிழ்</button></div>` : ''}</div>` : '') + body + (d && mode === 'tn' && !open ? KURAL : '') + (d ? `<p class="foot">Headlines link to the original publisher. ${mode === 'in' ? 'From The Hindu, The Indian Express, NDTV, BBC and Google News.' : mode === 'tn' ? 'From The Hindu, The Indian Express, BBC Tamil and Google News.' : open ? 'From Google News.' : 'From BBC, the Guardian, trade press and Google News.'} Subjects are sorted automatically, so a few may be misfiled.${mode === 'world' ? '' : ' State outlines: Victor Cazanave, CC BY 4.0.'}</p>` : '');
   v.scrollTop = top ? 0 : y;
   for (const im of v.querySelectorAll('img')) im.onerror = () => im.remove();
 }
+
+const films = createFilms({ get, esc, changed: () => { if (cat === 'films' || cat === 'movies' && !open) render(false); }, news: title => { cat = 'all'; show({ query: title }); } });
+const topic = () => cat === 'films' ? 'all' : cat; // the map keeps its news
 
 /* Globe */
 const flat = createFlatMap({
@@ -90,24 +97,24 @@ const flat = createFlatMap({
 });
 function paintFlat() {
   const d = editions[edId()]; if (!d?.areas) return flat.clear();
-  flat.draw({ kind: mode, areas: d.areas, cat, tamil: tamil(), chosen: open?.area?.id, note: n => say(`${n} ${n === 1 ? 'story' : 'stories'}`, `${n} செய்திகள்`) });
+  flat.draw({ kind: mode, areas: d.areas, cat: topic(), tamil: tamil(), chosen: open?.area?.id, note: n => say(`${n} ${n === 1 ? 'story' : 'stories'}`, `${n} செய்திகள்`) });
 }
-const count = p => { const w = world?.places?.[p.code]; return w ? (cat === 'all' ? Object.values(w).reduce((a, x) => a + x.n, 0) : w[cat]?.n ?? 0) : null; };
+const count = p => { const w = world?.places?.[p.code]; return w ? (topic() === 'all' ? Object.values(w).reduce((a, x) => a + x.n, 0) : w[topic()]?.n ?? 0) : null; };
 const SHADES = ['#c3cce6', '#dbe1f1', '#eef1f9', '#ffffff'];
-const fill = p => { const n = count(p); if (n == null) return '#aab5d6'; const k = cat === 'all' ? 3 : 1; return SHADES[n > 12 * k ? 3 : n > 5 * k ? 2 : n > 0 ? 1 : 0]; };
+const fill = p => { const n = count(p); if (n == null) return '#aab5d6'; const k = topic() === 'all' ? 3 : 1; return SHADES[n > 12 * k ? 3 : n > 5 * k ? 2 : n > 0 ? 1 : 0]; };
 function paint() {
   if (mode !== 'world') return paintFlat();
   if (!world?.stories) return;
   const best = places.flatMap(p => {
     const w = world.places[p.code]; if (!w) return [];
     // The country's own top story in this subject, or its most reported across all
-    const s = (cat === 'all' ? Object.values(w).flatMap(x => x.top) : w[cat]?.top ?? []).filter(s => s.places.includes(p.code)).sort((a, b) => b.outlets - a.outlets || b.time - a.time)[0];
+    const s = (topic() === 'all' ? Object.values(w).flatMap(x => x.top) : w[topic()]?.top ?? []).filter(s => s.places.includes(p.code)).sort((a, b) => b.outlets - a.outlets || b.time - a.time)[0];
     return s ? [{ p, s, n: count(p) }] : [];
   }).sort((a, b) => b.s.outlets - a.s.outlets || b.n - a.n);
   const seen = new Set();
   globe.setNews({
     fill, place: open?.place?.code,
-    stories: best.map(({ p, s, n }) => { const dup = seen.has(s.url); seen.add(s.url); return { lat: p.lat, lon: p.lon, title: dup ? '' : s.title, note: cat === 'all' ? `${p.name}, ${catName(s.cat)}` : p.name, fresh: Date.now() - s.time < 108e5, size: 0.022 + Math.min(0.02, n * 0.0005), place: p }; })
+    stories: best.map(({ p, s, n }) => { const dup = seen.has(s.url); seen.add(s.url); return { lat: p.lat, lon: p.lon, title: dup ? '' : s.title, note: topic() === 'all' ? `${p.name}, ${catName(s.cat)}` : p.name, fresh: Date.now() - s.time < 108e5, size: 0.022 + Math.min(0.02, n * 0.0005), place: p }; })
   });
 }
 const globe = createGlobe({
@@ -115,14 +122,14 @@ const globe = createGlobe({
   onPlace: p => show({ place: p }), onStory: s => show({ place: s.place }),
   onHover: (p, e) => {
     const tip = $('tip'); tip.hidden = !p || e.pointerType === 'touch'; if (tip.hidden) return;
-    const r = $('stage').getBoundingClientRect(), n = count(p); tip.textContent = p.name + (n == null ? '' : `: ${n} ${cat === 'all' ? '' : catName(cat) + ' '}${n === 1 ? 'story' : 'stories'} in 3 days`);
+    const r = $('stage').getBoundingClientRect(), n = count(p); tip.textContent = p.name + (n == null ? '' : `: ${n} ${topic() === 'all' ? '' : catName(topic()) + ' '}${n === 1 ? 'story' : 'stories'} in 3 days`);
     tip.style.left = Math.min(e.clientX - r.left + 14, r.width - 260) + 'px'; tip.style.top = e.clientY - r.top + 14 + 'px';
   }
 });
 
 /* Actions */
 async function show(next) {
-  const mine = ++ticket; open = next; render(); paint();
+  const mine = ++ticket; open = next; if (next && cat === 'films') cat = 'movies'; render(); paint();
   if (!next) return;
   if (next.place) { globe.flyTo(next.place.lat, next.place.lon); $('q').value = ''; }
   if (innerWidth <= 800) $('panel').scrollIntoView({ behavior: calmMotion ? 'auto' : 'smooth' });
@@ -162,9 +169,10 @@ async function refresh() {
   status(); if (!open) render(false);
   if (!$('labels').matches(':hover')) paint();
 }
-const pickCat = c => { cat = c; render(); paint(); };
+const pickCat = c => { cat = c; if (c === 'films') { open = null; ticket++; } if (c === 'films' || c === 'movies') films.load(); render(); paint(); };
 $('cats').onclick = e => { const b = e.target.closest('button'); if (b) pickCat(b.dataset.cat); };
 $('view').onclick = e => {
+  if (cat === 'films' && films.click(e)) return;
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.lang) { lang = b.dataset.lang; setMode('tn'); } else if (b.dataset.cat) pickCat(b.dataset.cat); else if ('back' in b.dataset) { $('q').value = ''; show(null); } else if ('retry' in b.dataset) open ? show({ ...open, error: null }) : mode === 'world' ? refresh() : loadEdition();
 };
