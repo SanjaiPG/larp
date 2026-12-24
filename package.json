@@ -1,0 +1,17 @@
+{
+  "name": "larp-internet-weather",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "description": "A living planet whose weather is the internet's attention",
+  "scripts": {
+    "start": "node server.js",
+    "collect": "node scripts/collect.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "three": "^0.170.0",
+    "topojson-client": "^3.1.0",
+    "world-atlas": "^2.0.2"
+  }
+}
