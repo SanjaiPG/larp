@@ -17,7 +17,7 @@ h1{display:flex;align-items:center;gap:9px;font-size:34px;letter-spacing:-.04em}
 #labels button:hover span{text-decoration:underline}
 #tip{position:absolute;pointer-events:none;background:var(--ink);color:#fff;padding:6px 10px;border-radius:4px;font-size:14px;z-index:3;white-space:nowrap}
 #panel{display:flex;flex-direction:column;height:100vh;height:100dvh}
-#find{display:flex;gap:8px;padding:16px 24px 10px}
+#find{display:flex;gap:8px;padding:12px 24px 10px}
 #find input{flex:1;min-height:46px;font-size:16px;border:1px solid #9aa1b3;border-radius:4px;padding:0 12px;background:#fff}
 #find button{min-height:46px;padding:0 18px;background:var(--ink);color:#fff;font-weight:600;border-radius:4px}
 #cats{display:flex;flex-wrap:wrap;gap:0 16px;padding:0 24px 4px;border-bottom:1px solid var(--line);overflow-x:auto;flex:none;scrollbar-width:none}
@@ -65,3 +65,19 @@ svg.i{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 @media(max-width:800px){html,body{height:auto}body{display:block;overflow:auto}#stage{height:min(64vh,520px)}#panel{height:auto;min-height:70vh}#view{overflow:visible;padding:16px}#find{padding:14px 16px 8px}#cats{flex-wrap:nowrap;padding:0 16px;position:sticky;top:0;background:#fff;z-index:2}header{left:16px;top:14px}#labels button{width:165px;font-size:13px}.lead b{font-size:23px}}
 #view h2{margin-bottom:12px}
 @media(max-width:800px){#flat>svg{top:78px;height:calc(100% - 92px)}#modes{gap:14px}#modes button{font-size:17px}header{gap:0 16px}h1{font-size:24px;gap:6px}h1 svg{width:24px;height:24px}#stage.tn,#stage.in{height:min(78vh,620px)}}
+
+/* Catch-up */
+#catchup{display:flex;align-items:center;justify-content:space-between;gap:12px;flex:none;min-height:52px;padding:0 24px;background:var(--yellow);text-align:left}#catchup b{font-size:18px;font-weight:800}#catchup span{font-weight:600;font-size:15px}#catchup:hover b{text-decoration:underline;text-underline-offset:3px}
+#catch{width:min(600px,calc(100vw - 32px));height:min(740px,calc(100dvh - 32px));max-width:none;max-height:none;padding:0;border:0;border-radius:10px;background:#fff;color:var(--ink);overflow:hidden}
+#catch[open]{display:flex;flex-direction:column}#catch::backdrop{background:#071a57d9}
+#catch h2{font-size:30px;outline:0;overflow-wrap:anywhere}#catch p{margin:10px 0 0}
+.ctop{display:flex;align-items:center;gap:12px;padding:6px 8px 6px 24px;flex:none}.cbar{display:flex;gap:4px;flex:1}.cbar i{flex:1;height:5px;border-radius:3px;background:var(--line)}.cbar .on{background:var(--blue)}.cx{width:44px;height:44px;display:grid;place-items:center;margin-left:auto}
+.cbody{flex:1;overflow-y:auto;overflow-x:hidden;padding:4px 24px 20px;touch-action:pan-y}
+.cbody article{min-height:100%;display:flex;flex-direction:column}.cbody img{width:100%;aspect-ratio:16/9;object-fit:cover;border-radius:6px;background:var(--line);margin-bottom:18px}
+.plain{justify-content:center;background:#e8eeff;border-radius:6px;padding:28px}#catch .plain h2{font-size:36px}
+#catch .ckind{display:flex;gap:8px;align-items:center;font-weight:700;color:var(--blue);margin:0 0 8px}#catch .csum{font-size:18px;line-height:1.5}
+.cnav{display:flex;gap:10px;padding:12px 24px 16px;flex:none;border-top:1px solid var(--line)}.cnav:empty{display:none}
+.cnav>*{flex:1;min-height:50px;display:grid;place-items:center;text-align:center;border-radius:6px;font-weight:700;background:#eceff7;line-height:1.2;padding:0 8px}.cnav>:hover{background:#dde3f1}.cnav .cgo{background:var(--blue);color:#fff}.cnav .cgo:hover{background:var(--deep)}.cnav :disabled{opacity:.45;cursor:default}
+.cpick{display:flex;flex-wrap:wrap;gap:10px;margin-top:22px}.cpick button{display:flex;align-items:center;gap:8px;min-height:48px;padding:0 15px;border:2px solid #c3cadb;border-radius:6px;font-weight:600}.cpick [aria-pressed=true]{background:var(--blue);border-color:var(--blue);color:#fff}
+.cdone{padding-left:26px;margin:16px 0 0}.cdone li{padding:3px 0;line-height:36px}.cdone button{text-align:left;vertical-align:top;font-weight:600;min-height:36px;padding:7px 0;line-height:1.3}.cdone button:hover{text-decoration:underline}
+@media(max-width:560px){#catch{width:100vw;height:100dvh;border-radius:0;margin:0}#catch h2{font-size:25px}#catch .plain h2{font-size:28px}.ctop{padding-left:16px}.cbody{padding:4px 16px 16px}.cnav{padding:10px 16px 14px;gap:8px}#catchup{width:100%;padding:0 16px}}

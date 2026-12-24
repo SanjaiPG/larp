@@ -1,5 +1,6 @@
 import { createGlobe, calmMotion } from './globe.js';
 import { createFlatMap } from './flatmap.js';
+import { createCatchup } from './catchup.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -172,5 +173,16 @@ $('find').onsubmit = e => {
   const is = n => n?.toLowerCase() === q.toLowerCase(), a = editions[edId()]?.areas?.find(a => is(a.name) || is(a.ta)), p = places.find(p => is(p.name));
   if (is('India')) setMode('in'); else if (is('Tamil Nadu') || is('தமிழ்நாடு')) setMode('tn'); else if (a && mode !== 'world') show({ area: a }); else if (p && mode !== 'world') { setMode('world'); show({ place: p }); } else if (p) show({ place: p }); else { cat = 'all'; show({ query: q }); }
 };
-addEventListener('keydown', e => { if (e.key === 'Escape' && open) show(null); });
+addEventListener('keydown', e => { if (e.key === 'Escape' && open && !$('catch').open) show(null); });
+
+/* Catch-up: stories from Tamil Nadu (in the chosen language), India and the world */
+async function everything() {
+  const home = lang === 'ta' ? 'ta' : 'tn', until = Date.now() + 9000;
+  for (const id of [home, 'in']) if (!editions[id]?.stories) loadEdition(id);
+  // Give slow sources a moment, so the pick is not made from half the news
+  while (Date.now() < until && [editions[home], editions.in, world].some(d => !d || d.late)) await new Promise(f => setTimeout(f, 200));
+  const local = id => (editions[id]?.stories ?? []).map(s => { const a = editions[id].areas.find(a => a.id === s.areas[0]); return { ...s, where: a ? (id === 'ta' ? a.ta : a.name) : '' }; });
+  return { home: local(home), in: local('in'), world: (world?.stories ?? []).map(s => ({ ...s, where: byCode[s.places[0]]?.name ?? '' })) };
+}
+createCatchup({ button: $('catchup'), dialog: $('catch'), subjects: () => ['news', ...Object.keys(CATS)], icon, name: c => c === 'news' ? 'News' : CATS[c], esc, ago, stories: everything });
 setMode(mode); refresh();

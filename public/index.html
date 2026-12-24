@@ -21,10 +21,12 @@
   <div id="tip" hidden></div>
 </main>
 <section id="panel" aria-label="Headlines">
+  <button id="catchup"></button>
   <form id="find" role="search"><input id="q" type="search" list="countries" autocomplete="off" placeholder="Search any place or topic" aria-label="Search any place or topic"><button>Search</button><datalist id="countries"></datalist></form>
   <nav id="cats" role="tablist" aria-label="Subject"></nav>
   <div id="view" role="tabpanel" aria-live="polite" tabindex="-1"></div>
 </section>
+<dialog id="catch" aria-label="Catch-up"></dialog>
 <script src="/vendor/topojson.js"></script>
 <script type="module" src="app.js"></script>
 </body>

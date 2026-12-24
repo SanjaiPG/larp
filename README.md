@@ -11,6 +11,7 @@ Open http://localhost:4173. `npm test` checks feed reading and sorting.
 |---|---|
 | `lib/feeds.js` | Reads feeds, merges reports of one event, sorts headlines into subjects and places |
 | `lib/news.js` | Fetches politely and caches in `.cache/news.json` |
+| `public/catchup.js`, `public/pick.js` | The daily catch-up: ten stories from your subjects, then a strange one |
 | `public/` | The globe and headline panel |
 
 World news comes from publisher RSS feeds (BBC, the Guardian, Variety, ESPN and others). Country news and search use Google News RSS, which is licensed for **personal, non-commercial use only**. Swap in a licensed news API before putting this online.
