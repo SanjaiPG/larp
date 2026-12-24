@@ -137,7 +137,6 @@ async function loadEdition(id = edId(), tries = 0) {
   if (editions[id].late && tries < 12) setTimeout(() => loadEdition(id, tries + 1), 2000);
 }
 function status() {
-  $('title').textContent = mode === 'world' ? 'What’s happening' : mode === 'in' ? 'India' : 'தமிழ்நாடு'; $('title').lang = mode === 'tn' ? 'ta' : 'en';
   const d = mode === 'world' ? world : editions[edId()]; if (!d?.at) { $('status').textContent = say('Getting the latest headlines…', 'செய்திகளைப் பெறுகிறது…'); return; }
   const t = new Date(d.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   $('status').textContent = mode === 'world' ? `Updated ${t}. ` + (d.scanned < d.total ? `Reading country news, ${d.scanned} of ${d.total} so far.` : 'Click any country for its news.') : say(`Updated ${t}. Tap a ${mode === 'in' ? 'state' : 'district. Bigger kolams have more news'}.`, 'மாவட்டத்தைத் தொடவும். பெரிய கோலம், அதிகச் செய்திகள்.');

@@ -1,9 +1,9 @@
 {
-  "name": "larp-news-globe",
+  "name": "larp",
   "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "World news on a globe: tech, movies, music, law and sports",
+  "description": "News from Tamil Nadu, India and the world, on a map",
   "scripts": {
     "start": "node server.js",
     "test": "node --test"

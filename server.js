@@ -47,6 +47,6 @@ http.createServer(async (req, res) => {
     const body = await fs.readFile(file);
     send(req, res, TYPES[path.extname(file)] ?? 'application/octet-stream', body);
   } catch { res.writeHead(404).end('Not found'); }
-}).listen(PORT, '127.0.0.1', () => console.log(`News globe: http://localhost:${PORT}`));
+}).listen(PORT, '127.0.0.1', () => console.log(`larp: http://localhost:${PORT}`));
 
 start().then(async () => { for (const id of ['tn', 'in', 'ta']) await edition(id).catch(() => {}); world().catch(() => {}); });
