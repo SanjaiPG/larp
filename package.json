@@ -1,12 +1,11 @@
 {
-  "name": "larp-internet-weather",
-  "version": "0.1.0",
+  "name": "larp-news-globe",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "A living planet whose weather is the internet's attention",
+  "description": "World news on a globe: tech, movies, music, law and sports",
   "scripts": {
     "start": "node server.js",
-    "collect": "node scripts/collect.js",
     "test": "node --test"
   },
   "dependencies": {

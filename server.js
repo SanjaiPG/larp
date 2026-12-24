@@ -1,10 +1,11 @@
-// Static server that also keeps the weather snapshot fresh.
+// Static server plus a small news API.
 import http from 'node:http';
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
-import { collect, newestDay, OUT } from './scripts/collect.js';
+import { place, search, start, world } from './lib/news.js';
+import { PLACES } from './lib/places.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PORT = +process.env.PORT || 4173;
@@ -16,27 +17,32 @@ const VENDOR = {
 };
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' };
 
+const API = {
+  '/api/places': async () => PLACES,
+  '/api/world': world,
+  '/api/place': q => place(q.get('code')),
+  '/api/search': q => search(q.get('q') ?? '')
+};
+const send = (req, res, type, body, status = 200) => {
+  const gz = /gzip/.test(req.headers['accept-encoding'] ?? '');
+  res.writeHead(status, { 'Content-Type': type + '; charset=utf-8', 'Cache-Control': 'no-cache', ...(gz && { 'Content-Encoding': 'gzip' }) });
+  res.end(gz ? zlib.gzipSync(body) : body);
+};
+
 http.createServer(async (req, res) => {
+  const at = new URL(req.url, 'http://x');
+  if (API[at.pathname]) {
+    try { const out = await API[at.pathname](at.searchParams); return send(req, res, TYPES['.json'], JSON.stringify(out ?? { error: 'Unknown place' }), out ? 200 : 404); }
+    catch (e) { return send(req, res, TYPES['.json'], JSON.stringify({ error: 'The news source did not answer.' }), 502); }
+  }
   try {
-    const url = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    const url = decodeURIComponent(at.pathname);
     const pub = path.join(ROOT, 'public');
     const file = VENDOR[url] ? path.join(ROOT, VENDOR[url]) : path.join(pub, url === '/' ? 'index.html' : url);
     if (!VENDOR[url] && !file.startsWith(pub + path.sep)) { res.writeHead(403).end(); return; }
     const body = await fs.readFile(file);
-    const gz = /gzip/.test(req.headers['accept-encoding'] ?? '');
-    res.writeHead(200, { 'Content-Type': (TYPES[path.extname(file)] ?? 'application/octet-stream') + '; charset=utf-8', 'Cache-Control': 'no-cache', ...(gz && { 'Content-Encoding': 'gzip' }) });
-    res.end(gz ? zlib.gzipSync(body) : body);
+    send(req, res, TYPES[path.extname(file)] ?? 'application/octet-stream', body);
   } catch { res.writeHead(404).end('Not found'); }
-}).listen(PORT, '127.0.0.1', () => console.log(`Internet weather station: http://localhost:${PORT}`));
+}).listen(PORT, '127.0.0.1', () => console.log(`News globe: http://localhost:${PORT}`));
 
-async function refresh() {
-  try {
-    let have = ''; try { have = JSON.parse(await fs.readFile(OUT, 'utf8')).days.at(-1); } catch {}
-    const day = await newestDay();
-    if (day <= have) return;
-    console.log(`Snapshot ends ${have || 'nowhere'}; fetching ${day}`);
-    await collect();
-  } catch (e) { console.error('Refresh skipped:', e.message); }
-}
-refresh();
-setInterval(refresh, 36e5);
+start();
