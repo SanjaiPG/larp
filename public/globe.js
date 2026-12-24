@@ -133,7 +133,9 @@ export function createGlobe({ canvas, labels, world, places, onHover, onPlace, o
     }
   }
   let before = performance.now(), slow = 0;
+  let active = true;
   renderer.setAnimationLoop(now => {
+    if (!active) { before = now; return; }
     const gapTime = (now - before) / 1000, dt = Math.min(0.1, gapTime); before = now;
     // Trade sharpness for smoothness on weaker graphics
     slow = gapTime > 0.2 ? slow : // that long means a throttled background window, not a weak chip
@@ -146,5 +148,5 @@ export function createGlobe({ canvas, labels, world, places, onHover, onPlace, o
     }
     controls.update(dt); placeTags(); renderer.render(scene, camera);
   });
-  return { setNews, flyTo };
+  return { setNews, flyTo, setActive(on) { active = on; if (on) resize(); } };
 }

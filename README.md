@@ -14,3 +14,7 @@ Open http://localhost:4173. `npm test` checks feed reading and sorting.
 | `public/` | The globe and headline panel |
 
 World news comes from publisher RSS feeds (BBC, the Guardian, Variety, ESPN and others). Country news and search use Google News RSS, which is licensed for **personal, non-commercial use only**. Swap in a licensed news API before putting this online.
+
+## India and Tamil Nadu
+
+`lib/editions.js` lists the sources and `lib/india.js` the states, districts and their names in English and Tamil. The Tamil Nadu map is a kolam: each flower is a district headquarters, and its size is the number of recent stories. State outlines are from [@svg-maps/india](https://www.npmjs.com/package/@svg-maps/india) by Victor Cazanave, CC BY 4.0.

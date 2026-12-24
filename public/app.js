@@ -1,8 +1,10 @@
 import { createGlobe, calmMotion } from './globe.js';
+import { createFlatMap } from './flatmap.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
 const get = async u => { const r = await fetch(u), j = await r.json(); if (!r.ok) throw new Error(j.error); return j; };
+const NEWS = '<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M7 9h7M7 12.500h7M7 16h4"/>';
 const CATS = { tech: 'Tech', movies: 'Movies', music: 'Music', law: 'Law', sports: 'Sports' };
 const ICON = {
   all: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c5 5 5 13 0 18M12 3c-5 5-5 13 0 18"/>',
@@ -12,22 +14,34 @@ const ICON = {
   law: '<path d="M12 3v18M7 21h10M4 7h16M6 7l-3 7h6zM18 7l-3 7h6z"/>',
   sports: '<circle cx="12" cy="12" r="9"/><path d="m12 8 4 3-1.500 4.500h-5L8 11zM12 3v5M16 11l4.500-1.500M14.500 15.500l3 4M9.500 15.500l-3 4M8 11 3.500 9.500"/>'
 };
+ICON.news = NEWS;
 const icon = c => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[c] ?? ICON.all}</svg>`;
-const ago = t => { const m = Math.max(1, Math.round((Date.now() - t) / 6e4)); return m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} hr ago` : m < 2880 ? 'Yesterday' : `${Math.round(m / 1440)} days ago`; };
+const TA = { all: 'அனைத்தும்', news: 'செய்திகள்', tech: 'தொழில்நுட்பம்', movies: 'சினிமா', music: 'இசை', law: 'சட்டம்', sports: 'விளையாட்டு' };
+let mode = 'tn', lang = 'en'; try { mode = localStorage.mode ?? 'tn'; lang = localStorage.lang ?? 'en'; } catch {}
+if (!['tn', 'in', 'world'].includes(mode)) mode = 'tn';
+const tamil = () => mode === 'tn' && lang === 'ta';
+const edId = () => tamil() ? 'ta' : mode;
+const say = (e, t) => tamil() ? t : e;
+const catName = c => tamil() ? TA[c] : c === 'all' ? 'All' : c === 'news' ? 'News' : c === 'movies' && mode === 'tn' ? 'Kollywood' : CATS[c];
+const cats = () => mode === 'world' ? Object.keys(CATS) : ['news', ...Object.keys(CATS)];
+const ago = t => { const m = Math.max(1, Math.round((Date.now() - t) / 6e4)); if (tamil()) return m < 60 ? `${m} நிமிடம் முன்` : m < 1440 ? `${Math.round(m / 60)} மணி நேரம் முன்` : `${Math.round(m / 1440)} நாள் முன்`;
+  return m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} hr ago` : m < 2880 ? 'Yesterday' : `${Math.round(m / 1440)} days ago`; };
 
 const [topo, places] = await Promise.all([get('/vendor/world.json'), get('/api/places')]);
 const byCode = Object.fromEntries(places.map(p => [p.code, p]));
 $('countries').innerHTML = places.map(p => p.name).sort().map(n => `<option value="${n}">`).join('');
 
+const editions = {}; // id -> data or { error }
 let cat = 'all', world = null, open = null, ticket = 0; // open: { place } or { query }, plus data or error
 
 /* Panel */
 function meta(s, showPlace = true) {
-  const where = showPlace ? (s.places ?? []).slice(0, 2).map(c => byCode[c].name).join(', ') : '';
+  const names = editions[edId()]?.areas;
+  const where = !showPlace ? '' : s.areas ? s.areas.slice(0, 2).map(i => { const a = names?.find(a => a.id === i); return a ? (tamil() ? a.ta : a.name) : ''; }).filter(Boolean).join(', ') : (s.places ?? []).slice(0, 2).map(c => byCode[c].name).join(', ');
   const fresh = Date.now() - s.time < 108e5;
-  return `<span class="meta"><span class="${fresh ? 'now' : ''}">${ago(s.time)}</span>, ${esc(s.source)}${s.outlets > 1 ? ` and ${s.outlets - 1} more` : ''}${where ? `, ${where}` : ''}</span>`;
+  return `<span class="meta"><span class="${fresh ? 'now' : ''}">${ago(s.time)}</span>, ${esc(s.source)}${s.outlets > 1 ? say(` and ${s.outlets - 1} more`, ` மற்றும் ${s.outlets - 1}`) : ''}${where ? `, ${where}` : ''}</span>`;
 }
-const link = (s, cls, inner) => `<a class="${cls}" href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${inner}</a>`;
+const link = (s, cls, inner) => `<a class="${cls}" ${/[\u0b80-\u0bff]/.test(s.title) ? 'lang="ta"' : ''} href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${inner}</a>`;
 const pic = s => s.image ? `<img src="${esc(s.image)}" alt="" loading="lazy">` : '';
 const story = (s, p) => link(s, 'story', `<span><b>${esc(s.title)}</b>${meta(s, p)}</span>${pic(s)}`);
 const lead = (s, p) => link(s, 'lead', `${pic(s).replace(' loading="lazy"', '')}<b>${esc(s.title)}</b>${meta(s, p)}`);
@@ -36,31 +50,42 @@ const waiting = '<div class="wait"></div>'.repeat(6);
 function listHTML(stories, showPlace) {
   const of = c => stories.filter(s => s.cat === c);
   if (cat !== 'all') {
-    const l = of(cat); if (!l.length) return `<p>No ${CATS[cat].toLowerCase()} headlines found here this week.</p>`;
+    const l = of(cat); if (!l.length) return `<p>${say(`No ${catName(cat)} headlines found here this week.`, 'இந்த வாரம் செய்திகள் எதுவும் கிடைக்கவில்லை.')}</p>`;
     const top = l.slice(0, 6).find(s => s.image) ?? l[0];
     return lead(top, showPlace) + l.filter(s => s !== top).map(s => story(s, showPlace)).join('');
   }
   const top = stories.filter(s => s.image && Date.now() - s.time < 864e5).sort((a, b) => b.outlets - a.outlets || b.time - a.time)[0];
-  return (top ? lead(top, showPlace) : '') + Object.keys(CATS).map(c => { const l = of(c).filter(s => s !== top); return `<div class="sec"><h3>${icon(c)}${CATS[c]}</h3>${l.length > 4 ? `<button data-cat="${c}">More ${CATS[c].toLowerCase()}</button>` : ''}</div>${l.slice(0, 4).map(s => story(s, showPlace)).join('') || '<p>No headlines found this week.</p>'}`; }).join('');
+  return (top ? lead(top, showPlace) : '') + cats().map(c => { const l = of(c).filter(s => s !== top); return `<div class="sec"><h3>${icon(c)}${catName(c)}</h3>${l.length > 4 ? `<button data-cat="${c}">${say('See all', 'மேலும்')}</button>` : ''}</div>${l.slice(0, 4).map(s => story(s, showPlace)).join('') || `<p>${say('No headlines found this week.', 'செய்திகள் எதுவும் கிடைக்கவில்லை.')}</p>`}`; }).join('');
 }
+// Thirukkural 423, on hearing news
+const KURAL = '<div class="kural"><p lang="ta">எப்பொருள் யார்யார்வாய்க் கேட்பினும் அப்பொருள்<br>மெய்ப்பொருள் காண்ப தறிவு.</p><span>Whatever you hear, and whoever says it, wisdom is finding the truth in it. Thirukkural 423</span></div>';
 function render(top = true) {
-  $('cats').innerHTML = ['all', ...Object.keys(CATS)].map(c => `<button role="tab" aria-selected="${c === cat}" data-cat="${c}">${icon(c)}${CATS[c] ?? 'All'}</button>`).join('');
-  const v = $('view'), y = v.scrollTop, d = open ? open.data : world, title = open?.place?.name ?? (open && `“${open.query}”`);
+  $('cats').innerHTML = ['all', ...cats()].map(c => `<button role="tab" aria-selected="${c === cat}" data-cat="${c}">${icon(c)}${catName(c)}</button>`).join('');
+  const v = $('view'), y = v.scrollTop, home = mode === 'world' ? world : editions[edId()], d = open ? open.data : home, title = (open?.area && (tamil() ? open.area.ta : open.area.name)) ?? open?.place?.name ?? (open && `“${open.query}”`);
   let body;
-  if ((open ?? world)?.error) body = `<p>${esc((open ?? world).error)}</p><button class="back" data-retry>Try again</button>`;
+  if ((open ?? home)?.error) body = `<p>${esc((open ?? home).error)}</p><button class="back" data-retry>Try again</button>`;
   else if (!d) body = waiting;
   else if (open?.query) { const l = cat === 'all' ? d.stories : d.stories.filter(s => s.cat === cat); body = l.map(s => story(s)).join('') || '<p>Nothing found in the past two weeks. Try fewer words, or the All tab.</p>'; }
   else body = listHTML(d.stories, !open);
-  v.innerHTML = (open ? `<button class="back" data-back>Back to world news</button><h2>${esc(title)}</h2>` : '') + body + (d ? `<p class="foot">Headlines link to the original publisher. ${open ? 'From Google News.' : 'From BBC, the Guardian, trade press and Google News.'} Subjects are sorted automatically, so a few may be misfiled.</p>` : '');
+  v.innerHTML = (open ? `<button class="back" data-back>${mode === 'world' ? 'Back to world news' : mode === 'in' ? 'Back to India' : say('Back to all Tamil Nadu', 'தமிழ்நாடு முழுவதும்')}</button>` : '') + (open || mode !== 'world' ? `<div class="top"><h2 ${tamil() ? 'lang="ta"' : ''}>${esc(title || say(mode === 'in' ? 'India today' : 'Tamil Nadu today', 'இன்றைய தமிழ்நாடு'))}</h2>${mode === 'tn' ? `<div class="lang" role="group" aria-label="Language"><button data-lang="en" aria-pressed="${lang === 'en'}">English</button><button data-lang="ta" lang="ta" aria-pressed="${lang === 'ta'}">தமிழ்</button></div>` : ''}</div>` : '') + body + (d && mode === 'tn' && !open ? KURAL : '') + (d ? `<p class="foot">Headlines link to the original publisher. ${mode === 'in' ? 'From The Hindu, The Indian Express, NDTV, BBC and Google News.' : mode === 'tn' ? 'From The Hindu, The Indian Express, BBC Tamil and Google News.' : open ? 'From Google News.' : 'From BBC, the Guardian, trade press and Google News.'} Subjects are sorted automatically, so a few may be misfiled.${mode === 'world' ? '' : ' State outlines: Victor Cazanave, CC BY 4.0.'}</p>` : '');
   v.scrollTop = top ? 0 : y;
   for (const im of v.querySelectorAll('img')) im.onerror = () => im.remove();
 }
 
 /* Globe */
+const flat = createFlatMap({
+  stage: $('stage'), onArea: a => show({ area: a }),
+  onHover: (text, e) => { const tip = $('tip'); tip.hidden = !text || e.pointerType === 'touch'; if (tip.hidden) return; const r = $('stage').getBoundingClientRect(); tip.textContent = text; tip.style.left = Math.min(e.clientX - r.left + 14, r.width - 230) + 'px'; tip.style.top = e.clientY - r.top + 14 + 'px'; }
+});
+function paintFlat() {
+  const d = editions[edId()]; if (!d?.areas) return;
+  flat.draw({ kind: mode, areas: d.areas, cat, tamil: tamil(), chosen: open?.area?.id, note: n => say(`${n} ${n === 1 ? 'story' : 'stories'}`, `${n} செய்திகள்`) });
+}
 const count = p => { const w = world?.places?.[p.code]; return w ? (cat === 'all' ? Object.values(w).reduce((a, x) => a + x.n, 0) : w[cat].n) : null; };
 const SHADES = ['#c3cce6', '#dbe1f1', '#eef1f9', '#ffffff'];
 const fill = p => { const n = count(p); if (n == null) return '#aab5d6'; const k = cat === 'all' ? 3 : 1; return SHADES[n > 12 * k ? 3 : n > 5 * k ? 2 : n > 0 ? 1 : 0]; };
 function paint() {
+  if (mode !== 'world') return paintFlat();
   if (!world?.stories) return;
   const best = places.flatMap(p => {
     const w = world.places[p.code]; if (!w) return [];
@@ -90,30 +115,51 @@ async function show(next) {
   if (!next) return;
   if (next.place) { globe.flyTo(next.place.lat, next.place.lon); $('q').value = ''; }
   if (innerWidth <= 800) $('panel').scrollIntoView({ behavior: calmMotion ? 'auto' : 'smooth' });
-  try { next.data = await get(next.place ? `/api/place?code=${next.place.code}` : `/api/search?q=${encodeURIComponent(next.query)}`); next.error = null; }
+  try { next.data = await get(next.area ? `/api/area?id=${edId()}&area=${next.area.id}` : next.place ? `/api/place?code=${next.place.code}` : `/api/search?q=${encodeURIComponent(next.query)}`); next.error = null; }
   catch { next.error = 'The news source is not answering right now. It may need a minute’s rest.'; }
   if (mine === ticket) render();
 }
+async function loadEdition(id = edId()) {
+  try { editions[id] = await get('/api/edition?id=' + id); }
+  catch { if (!editions[id]?.areas) editions[id] = { error: 'Could not reach the news sources. Try again in a minute.' }; }
+  if (id === edId() && mode !== 'world') { status(); if (!open) render(false); paint(); }
+}
+function status() {
+  $('title').textContent = mode === 'world' ? 'What’s happening' : mode === 'in' ? 'India' : 'தமிழ்நாடு'; $('title').lang = mode === 'tn' ? 'ta' : 'en';
+  const d = mode === 'world' ? world : editions[edId()]; if (!d?.at) { $('status').textContent = say('Getting the latest headlines…', 'செய்திகளைப் பெறுகிறது…'); return; }
+  const t = new Date(d.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  $('status').textContent = mode === 'world' ? `Updated ${t}. ` + (d.scanned < d.total ? `Reading country news, ${d.scanned} of ${d.total} so far.` : 'Click any country for its news.') : say(`Updated ${t}. Tap a ${mode === 'in' ? 'state' : 'district. Bigger kolams have more news'}.`, 'மாவட்டத்தைத் தொடவும். பெரிய கோலம், அதிகச் செய்திகள்.');
+}
+function setMode(m) {
+  mode = m; open = null; ticket++; try { localStorage.mode = m; localStorage.lang = lang; } catch {}
+  if (!['all', ...cats()].includes(cat)) cat = 'all';
+  for (const b of $('modes').children) b.setAttribute('aria-pressed', b.dataset.mode === m);
+  $('stage').className = m; $('tip').hidden = true; $('q').value = '';
+  $('globe').hidden = $('labels').hidden = m !== 'world'; globe.setActive(m === 'world'); flat.show(m !== 'world');
+  status(); render(); paint(); if (m !== 'world') loadEdition();
+}
+$('modes').onclick = e => { const b = e.target.closest('button'); if (b) setMode(b.dataset.mode); };
+setInterval(() => { if (mode !== 'world') loadEdition(); }, 3e5);
+
 async function refresh() {
   try {
     world = await get('/api/world');
-    const t = new Date(world.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-    $('status').textContent = `Updated ${t}. ` + (world.scanned < world.total ? `Reading country news, ${world.scanned} of ${world.total} so far.` : `Latest from ${world.total} countries.`);
   } catch { if (!world?.stories) world = { error: 'Could not reach the news service. Check your connection.' }; }
-  if (!open) render(false);
-  if (!$('labels').matches(':hover')) paint();
   setTimeout(refresh, world.scanned < world.total ? 20000 : 3e5);
+  if (mode !== 'world') return;
+  status(); if (!open) render(false);
+  if (!$('labels').matches(':hover')) paint();
 }
 const pickCat = c => { cat = c; render(); paint(); };
 $('cats').onclick = e => { const b = e.target.closest('button'); if (b) pickCat(b.dataset.cat); };
 $('view').onclick = e => {
   const b = e.target.closest('button'); if (!b) return;
-  if (b.dataset.cat) pickCat(b.dataset.cat); else if ('back' in b.dataset) { $('q').value = ''; show(null); } else if ('retry' in b.dataset) open ? show({ ...open, error: null }) : refresh();
+  if (b.dataset.lang) { lang = b.dataset.lang; setMode('tn'); } else if (b.dataset.cat) pickCat(b.dataset.cat); else if ('back' in b.dataset) { $('q').value = ''; show(null); } else if ('retry' in b.dataset) open ? show({ ...open, error: null }) : mode === 'world' ? refresh() : loadEdition();
 };
 $('find').onsubmit = e => {
   e.preventDefault(); const q = $('q').value.trim(); if (!q) return;
-  const p = places.find(p => p.name.toLowerCase() === q.toLowerCase());
-  if (p) show({ place: p }); else { cat = 'all'; show({ query: q }); }
+  const is = n => n?.toLowerCase() === q.toLowerCase(), a = editions[edId()]?.areas?.find(a => is(a.name) || is(a.ta)), p = places.find(p => is(p.name));
+  if (is('India')) setMode('in'); else if (is('Tamil Nadu') || is('தமிழ்நாடு')) setMode('tn'); else if (a && mode !== 'world') show({ area: a }); else if (p && mode !== 'world') { setMode('world'); show({ place: p }); } else if (p) show({ place: p }); else { cat = 'all'; show({ query: q }); }
 };
 addEventListener('keydown', e => { if (e.key === 'Escape' && open) show(null); });
-render(); refresh();
+setMode(mode); refresh();

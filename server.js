@@ -5,6 +5,7 @@ import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { place, search, start, world } from './lib/news.js';
+import { area, edition } from './lib/editions.js';
 import { PLACES } from './lib/places.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
@@ -13,6 +14,7 @@ const VENDOR = {
   '/vendor/three.js': 'node_modules/three/build/three.module.min.js',
   '/vendor/orbit.js': 'node_modules/three/examples/jsm/controls/OrbitControls.js',
   '/vendor/topojson.js': 'node_modules/topojson-client/dist/topojson-client.min.js',
+  '/vendor/india.js': 'node_modules/@svg-maps/india/index.js',
   '/vendor/world.json': 'node_modules/world-atlas/countries-110m.json'
 };
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' };
@@ -21,6 +23,8 @@ const API = {
   '/api/places': async () => PLACES,
   '/api/world': world,
   '/api/place': q => place(q.get('code')),
+  '/api/edition': q => edition(q.get('id')),
+  '/api/area': q => area(q.get('id'), q.get('area')),
   '/api/search': q => search(q.get('q') ?? '')
 };
 const send = (req, res, type, body, status = 200) => {
