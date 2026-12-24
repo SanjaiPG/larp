@@ -1,6 +1,6 @@
-# larp: World news globe
+# larp news
 
-Spin the globe and see what is happening: tech, movies, music, law and sports, for the whole world or any of 77 countries.
+Your news: AI, coding, tech, gaming, cars, movies, music, sports, crazy stuff and more, from Tamil Nadu, India and the world, with a kolam map of Tamil Nadu districts, an India state map and a globe.
 
     npm install
     npm start

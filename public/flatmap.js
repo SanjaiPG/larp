@@ -70,8 +70,8 @@ export function createFlatMap({ stage, onArea, onHover }) {
   function place({ spots, count, cat, nameOf, kind }) {
     cards.replaceChildren(); const m = svg.getScreenCTM(), r = box.getBoundingClientRect(); if (!m || !r.width) return;
     const at = s => ({ x: s.x * m.a + m.e - r.left, y: s.y * m.d + m.f - r.top, r: s.r * m.a });
-    const ranked = spots.filter(s => count(s.a)).sort((a, b) => count(b.a) - count(a.a)), taken = ranked.slice(0, 12).map(s => { const p = at(s); return [p.x - p.r, p.y - p.r, p.x + p.r, p.y + p.r]; });
-    const roomy = r.width > 680, W = Math.min(210, r.width * 0.24), used = new Set(), rows = { left: [], right: [] }, mid = r.width / 2;
+    const ranked = spots.filter(s => count(s.a)).sort((a, b) => count(b.a) - count(a.a)), taken = spots.map(s => { const p = at(s); return [p.x - p.r, p.y - p.r, p.x + p.r, p.y + p.r]; });
+    const roomy = r.width > 680, W = Math.min(195, r.width * 0.23), used = new Set(), rows = { left: [], right: [] }, mid = r.width / 2;
     if (roomy) for (const s of ranked) {
       const story = s.a.top[cat]; if (!story || used.has(story.url)) continue;
       const p = at(s), side = p.x < mid ? 'left' : 'right', go = rows[side].length < 3 ? side : side === 'left' ? 'right' : 'left';
@@ -84,7 +84,10 @@ export function createFlatMap({ stage, onArea, onHover }) {
         const b = document.createElement('button'), n = document.createElement('small'), t = document.createElement('span'); b.className = 'card'; b.style.width = W + 'px';
         n.textContent = nameOf(o.s.a); t.textContent = o.story.title; b.append(n, t); b.onclick = () => onArea(o.s.a); cards.append(b);
         const h = b.offsetHeight, left = items.length - i, limit = r.height - 90 - left * (h + 14); y = Math.max(y, Math.min(o.p.y - h / 2, limit));
-        const x = side === 'left' ? 20 : r.width - W - 20; b.style.left = x + 'px'; b.style.top = y + 'px';
+        const x = side === 'left' ? 20 : r.width - W - 20;
+        // Slide below any kolam the card would hide
+        if (kind === 'tn') for (const f of ranked.map(at).sort((a, b) => a.y - b.y)) if (f.x + f.r > x && f.x - f.r < x + W && f.y + f.r > y && f.y - f.r < y + h) y = f.y + f.r + 6;
+        b.style.left = x + 'px'; b.style.top = y + 'px';
         const x1 = side === 'left' ? x + W : x, y1 = y + h / 2, dx = o.p.x - x1, dy = o.p.y - y1, L = Math.hypot(dx, dy) || 1;
         el('line', { x1, y1, x2: o.p.x - dx / L * o.p.r, y2: o.p.y - dy / L * o.p.r }, wires); taken.push([x, y, x + W, y + h]); y += h + 14;
       });
@@ -98,5 +101,5 @@ export function createFlatMap({ stage, onArea, onHover }) {
     }
   }
   const watch = new ResizeObserver(() => redraw()); watch.observe(box); document.fonts?.ready.then(() => redraw());
-  return { draw, show(on) { box.hidden = !on; if (!on) drawn = ''; } };
+  return { draw, clear() { svg.replaceChildren(); cards.replaceChildren(); redraw = () => {}; drawn = ''; }, show(on) { box.hidden = !on; if (!on) drawn = ''; } };
 }

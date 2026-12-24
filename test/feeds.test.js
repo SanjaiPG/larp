@@ -35,3 +35,11 @@ test('leaves out betting pages and listings but keeps match news', () => {
   assert.ok(isListing('Argentina vs Peru on 20 Nov, 00:00 in International WC Qual | Live Betting'));
   assert.ok(!isListing('Mexican Football Federation suspends ten players over match-fixing'));
 });
+test('newer subjects: AI, code, cars, space and jobs', () => {
+  assert.equal(subject('OpenAI ships a new LLM'), 'ai');
+  assert.equal(subject('Rust compiler gets faster'), 'code');
+  assert.equal(subject('Mahindra reveals electric SUV'), 'auto');
+  assert.equal(subject('ISRO launches satellite'), 'space');
+  assert.equal(subject('Anna University campus placements rise'), 'careers');
+  assert.notEqual(subject('Minister said rain will ease'), 'ai');
+});

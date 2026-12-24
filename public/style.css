@@ -8,8 +8,8 @@ a{color:inherit;text-decoration:none}
 :focus-visible{outline:3px solid var(--blue);outline-offset:2px}#stage :focus-visible{outline-color:var(--yellow)}
 #stage{position:relative;overflow:hidden;background:radial-gradient(circle at 50% 50%,#3f70ea 0,var(--blue) 45%,var(--deep) 100%);color:#fff}
 #globe{position:absolute;inset:0;width:100%;height:100%;cursor:grab}
-header{position:absolute;left:28px;top:24px;right:28px;pointer-events:none}
-h1{font-size:40px}#status{margin:6px 0 0;font-size:15px}
+header{z-index:2;display:flex;flex-direction:column;position:absolute;left:28px;top:24px;right:28px;pointer-events:none}
+h1{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}#status{order:2;margin:8px 0 0;font-size:15px}
 #labels{position:absolute;inset:0;overflow:hidden;pointer-events:none}
 #labels button{position:absolute;left:0;top:0;width:210px;pointer-events:auto;text-align:left;background:#fff;color:var(--ink);padding:8px 10px;border-radius:4px;font-size:14px;line-height:1.25;font-weight:600;box-shadow:0 2px 0 #0c2a8666}
 #labels span{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
@@ -20,8 +20,8 @@ h1{font-size:40px}#status{margin:6px 0 0;font-size:15px}
 #find{display:flex;gap:8px;padding:16px 24px 10px}
 #find input{flex:1;min-height:46px;font-size:16px;border:1px solid #9aa1b3;border-radius:4px;padding:0 12px;background:#fff}
 #find button{min-height:46px;padding:0 18px;background:var(--ink);color:#fff;font-weight:600;border-radius:4px}
-#cats{display:flex;gap:4px;padding:0 20px;border-bottom:1px solid var(--line);overflow-x:auto;flex:none;scrollbar-width:none}
-#cats button{display:flex;align-items:center;gap:7px;flex:none;min-height:48px;padding:0 9px;font-weight:600;color:var(--soft);border-bottom:3px solid transparent}
+#cats{display:flex;flex-wrap:wrap;gap:0 16px;padding:0 24px 4px;border-bottom:1px solid var(--line);overflow-x:auto;flex:none;scrollbar-width:none}
+#cats button{display:flex;align-items:center;gap:7px;flex:none;min-height:38px;padding:0;font-size:15px;font-weight:600;color:var(--soft);border-bottom:3px solid transparent}
 #cats [aria-selected=true]{color:var(--ink);border-color:var(--red)}
 svg.i{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
 #view{flex:1;overflow-y:auto;padding:20px 24px 40px;outline:0}
@@ -38,31 +38,30 @@ svg.i{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 .now{color:var(--red);font-weight:600}
 .wait{height:66px;border-bottom:1px solid var(--line);background:linear-gradient(#eceef4,#eceef4) 0 18px/85% 14px no-repeat,linear-gradient(#eceef4,#eceef4) 0 42px/40% 10px no-repeat}
 .foot{font-size:14px;color:var(--soft);margin-top:24px}
-#modes{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:4px;padding:4px;border-radius:30px;background:#0000004d;z-index:2}
-#modes button{min-height:44px;padding:0 18px;border-radius:26px;font-weight:700;white-space:nowrap}
-#modes button:hover{background:#ffffff26}#modes [aria-pressed=true]{background:#fff;color:var(--ink)}
+#modes{display:flex;gap:24px;pointer-events:auto;width:max-content}
+#modes button{min-height:44px;padding:0;font-size:24px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;color:#c9d7ff}
+#modes button:hover{color:#fff}#modes [aria-pressed=true]{color:#fff;text-decoration:underline;text-decoration-color:var(--yellow);text-decoration-thickness:4px;text-underline-offset:8px}
 #flat,#cards{position:absolute;inset:0}#cards{pointer-events:none}
-#flat>svg{position:absolute;left:0;right:0;top:92px;width:100%;height:calc(100% - 172px)}
+#flat>svg{position:absolute;left:0;right:0;top:100px;width:100%;height:calc(100% - 116px)}
 .area{cursor:pointer;outline:0}
 #flat.in path{fill:color-mix(in srgb,#fff calc(var(--n)*100%),var(--blue));stroke:var(--deep);stroke-width:.7}
 #flat.in path.area:hover,#flat.in path.area:focus-visible{fill:#ffe89a}#flat.in path.on{fill:var(--yellow)}#flat.in path.quiet{fill:#3c63cf}
 #flat.in text{font-size:9.5px;font-weight:600;text-anchor:middle;fill:var(--ink);pointer-events:none;paint-order:stroke;stroke:#ffffffb0;stroke-width:2.2px}
 .dot{fill:var(--red);stroke:#fff;stroke-width:1;pointer-events:none}
-/* Kolam: white rice flour on red-earth kaavi */
-#stage.tn{background:radial-gradient(circle at 50% 50%,#a63a22 0,#8f2c1a 50%,#6d1f12 100%)}
-.land{fill:#7b2415}.edge{fill:none;stroke:#fff3df;stroke-width:.55;stroke-linejoin:round}.pulli circle{fill:#fff3df;opacity:.42}
-.line{fill:none;stroke:#fff;stroke-width:.42;stroke-linejoin:round}.heart{fill:#ffb41f}.bud{fill:none;stroke:#ffdca8;stroke-width:.35}.hit{fill:transparent}
+/* Kolam: white rice flour with marigold hearts */
+.land{fill:#10389f}.edge{fill:none;stroke:#dfe8ff;stroke-width:.55;stroke-linejoin:round}.pulli circle{fill:#dfe8ff;opacity:.42}
+.line{fill:none;stroke:#fff;stroke-width:.42;stroke-linejoin:round}.heart{fill:#ffb41f}.bud{fill:none;stroke:#cfdcff;stroke-width:.35}.hit{fill:transparent}
 .area:hover .line,.area:focus-visible .line,.area.on .line{stroke:#ffcf5c;stroke-width:.7}.area.on .hit,.area:focus-visible .hit{fill:#ffffff24}.area:hover .bud,.area.on .bud,.area:focus-visible .bud{fill:#ffb41f}
 .drawing{stroke-dasharray:1;stroke-dashoffset:1;animation:draw 1.5s ease-out forwards}@keyframes draw{to{stroke-dashoffset:0}}
 .card{position:absolute;pointer-events:auto;text-align:left;background:#fff;color:var(--ink);padding:9px 11px;border-radius:4px;font-size:14px;line-height:1.28;font-weight:600}
 .card small{display:block;font-size:13px;color:var(--red);font-weight:700;margin-bottom:2px}.card span{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}.card:hover span{text-decoration:underline}
 .wires{position:absolute;inset:0;pointer-events:none}.wires line{stroke:#fff;stroke-width:1.2;opacity:.75}
-#cards i{position:absolute;font-style:normal;font-size:13px;font-weight:600;line-height:1.15;white-space:nowrap;text-shadow:0 0 4px #5c1a0f,0 0 4px #5c1a0f}#cards .faint{font-weight:400;color:#ffdfbd}
+#cards i{position:absolute;font-style:normal;font-size:13px;font-weight:600;line-height:1.15;white-space:nowrap;text-shadow:0 0 4px #0c2a86,0 0 4px #0c2a86}#cards .faint{font-weight:400;color:#d3dfff}
 .top{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:10px}.top h2{margin:0!important}
 .lang{display:flex;border:1px solid #9aa1b3;border-radius:4px;overflow:hidden;flex:none}.lang button{min-height:44px;padding:0 13px;font-weight:600}.lang [aria-pressed=true]{background:var(--ink);color:#fff}
 [lang=ta]{line-height:1.5}[lang=ta] b,[lang=ta] h2,[lang=ta] h3{letter-spacing:0;line-height:1.4!important}.lead[lang=ta] b{font-size:23px}
-.kural{margin-top:30px;padding:20px 22px;background:#8f2c1a;color:#fff;border-radius:4px}.kural p{margin:0;font-size:18px;font-weight:600;line-height:1.55}.kural span{display:block;margin-top:8px;font-size:15px}
-@media(max-width:1050px){body{grid-template-columns:minmax(0,1fr) 400px}h1{font-size:30px}}
-@media(max-width:800px){html,body{height:auto}body{display:block;overflow:auto}#stage{height:min(64vh,520px)}#panel{height:auto;min-height:70vh}#view{overflow:visible;padding:16px}#find{padding:14px 16px 8px}#cats{padding:0 8px;position:sticky;top:0;background:#fff;z-index:2}header{left:16px;top:14px}h1{font-size:28px}#labels button{width:165px;font-size:13px}.lead b{font-size:23px}}
+.kural{margin-top:30px;padding:20px 22px;background:var(--blue);color:#fff;border-radius:4px}.kural p{margin:0;font-size:18px;font-weight:600;line-height:1.55}.kural span{display:block;margin-top:8px;font-size:15px}
+@media(max-width:1050px){body{grid-template-columns:minmax(0,1fr) 400px}}
+@media(max-width:800px){html,body{height:auto}body{display:block;overflow:auto}#stage{height:min(64vh,520px)}#panel{height:auto;min-height:70vh}#view{overflow:visible;padding:16px}#find{padding:14px 16px 8px}#cats{flex-wrap:nowrap;padding:0 16px;position:sticky;top:0;background:#fff;z-index:2}header{left:16px;top:14px}#labels button{width:165px;font-size:13px}.lead b{font-size:23px}}
 #view h2{margin-bottom:12px}
-@media(max-width:800px){#flat>svg{top:78px;height:calc(100% - 146px)}#modes{bottom:12px}#modes button{padding:0 14px}#stage.tn,#stage.in{height:min(78vh,620px)}}
+@media(max-width:800px){#flat>svg{top:78px;height:calc(100% - 92px)}#modes{gap:18px}#modes button{font-size:20px}#stage.tn,#stage.in{height:min(78vh,620px)}}

@@ -14,12 +14,14 @@
 <main id="stage" aria-label="Globe of world news">
   <canvas id="globe" aria-hidden="true"></canvas>
   <div id="labels"></div>
-  <header><h1 id="title">What’s happening</h1><p id="status">Getting the latest headlines…</p></header>
+  <header>
+    <h1 id="title">What’s happening</h1><p id="status">Getting the latest headlines…</p>
+    <nav id="modes" aria-label="Edition"><button data-mode="tn">Tamil Nadu</button><button data-mode="in">India</button><button data-mode="world">World</button></nav>
+  </header>
   <div id="tip" hidden></div>
-  <div id="modes" role="group" aria-label="Edition"><button data-mode="tn">Tamil Nadu</button><button data-mode="in">India</button><button data-mode="world">World</button></div>
 </main>
 <section id="panel" aria-label="Headlines">
-  <form id="find" role="search"><input id="q" type="search" list="countries" autocomplete="off" placeholder="Search a country or any topic" aria-label="Search a country or any topic"><button>Search</button><datalist id="countries"></datalist></form>
+  <form id="find" role="search"><input id="q" type="search" list="countries" autocomplete="off" placeholder="Search any place or topic" aria-label="Search any place or topic"><button>Search</button><datalist id="countries"></datalist></form>
   <nav id="cats" role="tablist" aria-label="Subject"></nav>
   <div id="view" role="tabpanel" aria-live="polite" tabindex="-1"></div>
 </section>
