@@ -6,6 +6,7 @@ import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
 import { place, search, start, world } from './lib/news.js';
 import { area, edition } from './lib/editions.js';
+import { past } from './lib/past.js';
 import { films } from './lib/films.js';
 import { PLACES } from './lib/places.js';
 
@@ -27,7 +28,8 @@ const API = {
   '/api/edition': q => edition(q.get('id')),
   '/api/area': q => area(q.get('id'), q.get('area')),
   '/api/search': q => search(q.get('q') ?? ''),
-  '/api/films': films
+  '/api/films': films,
+  '/api/past': q => past(q.get('day'))
 };
 const send = (req, res, type, body, status = 200) => {
   const gz = /gzip/.test(req.headers['accept-encoding'] ?? '');
@@ -51,4 +53,4 @@ http.createServer(async (req, res) => {
   } catch { res.writeHead(404).end('Not found'); }
 }).listen(PORT, '127.0.0.1', () => console.log(`larp: http://localhost:${PORT}`));
 
-start().then(async () => { for (const id of ['tn', 'in', 'ta']) await edition(id).catch(() => {}); world().catch(() => {}); films().catch(() => {}); });
+start().then(async () => { const d = new Date(); past(`${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`).catch(() => {}); for (const id of ['tn', 'in', 'ta']) await edition(id).catch(() => {}); world().catch(() => {}); films().catch(() => {}); });

@@ -11,6 +11,7 @@ Open http://localhost:4173. `npm test` checks feed reading and sorting.
 |---|---|
 | `lib/feeds.js` | Reads feeds, merges reports of one event, sorts headlines into subjects and places |
 | `lib/news.js` | Fetches politely and caches in `.cache/news.json` |
+| `lib/past.js`, `public/past.js` | Time machine: any day through the years, from Wikipedia and Wikidata |
 | `lib/films.js`, `public/films.js` | Film release calendar, from Wikipedia's yearly lists (CC BY-SA 4.0) |
 | `public/catchup.js`, `public/pick.js` | The daily catch-up: ten stories from your subjects, then a strange one |
 | `public/` | The globe and headline panel |

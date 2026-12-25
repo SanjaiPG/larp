@@ -63,7 +63,7 @@ export function createGlobe({ canvas, labels, world, places, onHover, onPlace, o
     fragmentShader: `uniform float time,live,off;varying vec2 q;void main(){float r=length(q);float dot_=smoothstep(.34,.31,r),rim=smoothstep(.45,.42,r);float w=fract(time*.45+off);
      float ring=live*smoothstep(.05,0.,abs(r-.42-w*.55))*(1.-w);vec3 c=mix(vec3(1.),vec3(.8,.01,.03),dot_);gl_FragColor=vec4(mix(vec3(1.),c,rim),max(rim,ring));${END}}`
   });
-  let tags = [], chosen = null;
+  let tags = [], chosen = null, painted = '', lift = 0, floor = 60;
 
   function paint(fill) {
     g.clearRect(0, 0, W, H); g.lineJoin = 'round';
@@ -74,8 +74,10 @@ export function createGlobe({ canvas, labels, world, places, onHover, onPlace, o
     mapTex.needsUpdate = true;
   }
   /** stories: [{ lat, lon, title, note, fresh, size, story }] in order of importance */
-  function setNews({ stories, fill, place }) {
-    chosen = place ?? null; paint(fill);
+  function setNews({ stories, fill, place, lift: up = 0, floor: low = 60 }) {
+    chosen = place ?? null; floor = low; if (up !== lift) { lift = up; resize(); }
+    // Repainting the land is slow, so only do it when a colour changed
+    const look = chosen + places.map(fill).join(); if (look !== painted) { painted = look; paint(fill); }
     for (const m of [...pins.children]) { pins.remove(m); m.material.dispose(); }
     labels.replaceChildren(); tags = [];
     for (const s of stories) {
@@ -113,7 +115,9 @@ export function createGlobe({ canvas, labels, world, places, onHover, onPlace, o
   let vw = 1, vh = 1;
   const resize = () => {
     vw = canvas.parentElement.clientWidth; vh = canvas.parentElement.clientHeight; renderer.setSize(vw, vh, false); camera.aspect = vw / vh;
-    camera.fov = 2 * Math.atan(Math.tan(16 * RAD) * Math.max(1, 0.95 / camera.aspect)) / RAD; camera.updateProjectionMatrix();
+    camera.fov = 2 * Math.atan(Math.tan(16 * RAD) * Math.max(1, 0.95 / camera.aspect) * (lift ? 1.22 : 1)) / RAD;
+    if (lift) camera.setViewOffset(vw, vh, 0, lift, vw, vh); else camera.clearViewOffset(); // makes room for the slider
+    camera.updateProjectionMatrix();
   };
   const sizeWatch = new ResizeObserver(resize); sizeWatch.observe(canvas.parentElement); resize();
 
@@ -125,7 +129,7 @@ export function createGlobe({ canvas, labels, world, places, onHover, onPlace, o
       if (ok) {
         v.copy(pos).project(camera); const px = (v.x + 1) / 2 * vw, py = (1 - v.y) / 2 * vh; ok = false;
         for (const [x, y] of [[px + 14, py - h / 2], [px - 14 - w, py - h / 2], [px - w / 2, py + 14], [px - w / 2, py - 14 - h]]) {
-          if (x < 8 || x + w > vw - 8 || y < (small ? 96 : 112) || y + h > vh - 60 || taken.some(t => x < t[2] + 6 && x + w + 6 > t[0] && y < t[3] + 6 && y + h + 6 > t[1])) continue;
+          if (x < 8 || x + w > vw - 8 || y < (small ? 96 : 112) || y + h > vh - floor || taken.some(t => x < t[2] + 6 && x + w + 6 > t[0] && y < t[3] + 6 && y + h + 6 > t[1])) continue;
           taken.push([x, y, x + w, y + h]); n++; b.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`; ok = true; break;
         }
       }

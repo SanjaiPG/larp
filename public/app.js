@@ -2,6 +2,7 @@ import { createGlobe, calmMotion } from './globe.js';
 import { createFlatMap } from './flatmap.js';
 import { createCatchup } from './catchup.js';
 import { createFilms } from './films.js';
+import { createPast } from './past.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
@@ -30,7 +31,7 @@ Object.assign(ICON, {
 const icon = c => `<svg class="i" viewBox="0 0 24 24" aria-hidden="true">${ICON[c] ?? ICON.all}</svg>`;
 const TA = { all: 'அனைத்தும்', news: 'செய்திகள்', tech: 'தொழில்நுட்பம்', movies: 'சினிமா', music: 'இசை', films: 'புதுப் படங்கள்', ai: 'ஏஐ', code: 'நிரலாக்கம்', gaming: 'கேமிங்', auto: 'வாகனங்கள்', wow: 'வினோதம்', space: 'அறிவியல்', startups: 'ஸ்டார்ட்அப்', careers: 'வேலை & கல்வி', law: 'சட்டம்', sports: 'விளையாட்டு' };
 let mode = 'tn', lang = 'en'; try { mode = localStorage.mode ?? 'tn'; lang = /ta/.test(localStorage.lang) ? 'ta' : 'en'; } catch {}
-if (!['tn', 'in', 'world'].includes(mode)) mode = 'tn';
+if (!['tn', 'in', 'world', 'past'].includes(mode)) mode = 'tn';
 const tamil = () => mode === 'tn' && lang === 'ta';
 const edId = () => tamil() ? 'ta' : mode;
 const say = (e, t) => tamil() ? t : e;
@@ -72,6 +73,8 @@ function listHTML(stories, showPlace) {
 // Thirukkural 423, on hearing news
 const KURAL = '<div class="kural"><p lang="ta">எப்பொருள் யார்யார்வாய்க் கேட்பினும் அப்பொருள்<br>மெய்ப்பொருள் காண்ப தறிவு.</p><span>Whatever you hear, and whoever says it, wisdom is finding the truth in it. Thirukkural 423</span></div>';
 function render(top = true) {
+  $('cats').hidden = mode === 'past';
+  if (mode === 'past') { const v = $('view'), y = v.scrollTop; v.innerHTML = past.html(); v.scrollTop = top ? 0 : y; for (const im of v.querySelectorAll('img')) im.onerror = () => im.remove(); return; }
   $('cats').innerHTML = ['all', ...cats()].map(c => `<button role="tab" aria-selected="${c === cat}" data-cat="${c}">${catName(c)}</button>`).join('');
   const v = $('view'), y = v.scrollTop, home = mode === 'world' ? world : editions[edId()], d = open ? open.data : home, title = (open?.area && (tamil() ? open.area.ta : open.area.name)) ?? open?.place?.name ?? (open && `“${open.query}”`);
   let body;
@@ -103,6 +106,7 @@ const count = p => { const w = world?.places?.[p.code]; return w ? (topic() === 
 const SHADES = ['#c3cce6', '#dbe1f1', '#eef1f9', '#ffffff'];
 const fill = p => { const n = count(p); if (n == null) return '#aab5d6'; const k = topic() === 'all' ? 3 : 1; return SHADES[n > 12 * k ? 3 : n > 5 * k ? 2 : n > 0 ? 1 : 0]; };
 function paint() {
+  if (mode === 'past') return; // the time machine draws its own pins
   if (mode !== 'world') return paintFlat();
   if (!world?.stories) return;
   const best = places.flatMap(p => {
@@ -119,13 +123,15 @@ function paint() {
 }
 const globe = createGlobe({
   canvas: $('globe'), labels: $('labels'), places, world: topojson.feature(topo, topo.objects.countries).features,
-  onPlace: p => show({ place: p }), onStory: s => show({ place: s.place }),
+  onPlace: p => { if (mode !== 'past') show({ place: p }); }, onStory: s => { if (mode !== 'past') show({ place: s.place }); else $('view').scrollIntoView({ block: 'nearest', behavior: calmMotion ? 'auto' : 'smooth' }); },
   onHover: (p, e) => {
-    const tip = $('tip'); tip.hidden = !p || e.pointerType === 'touch'; if (tip.hidden) return;
+    const tip = $('tip'); tip.hidden = !p || mode === 'past' || e.pointerType === 'touch'; if (tip.hidden) return;
     const r = $('stage').getBoundingClientRect(), n = count(p); tip.textContent = p.name + (n == null ? '' : `: ${n} ${topic() === 'all' ? '' : catName(topic()) + ' '}${n === 1 ? 'story' : 'stories'} in 3 days`);
     tip.style.left = Math.min(e.clientX - r.left + 14, r.width - 260) + 'px'; tip.style.top = e.clientY - r.top + 14 + 'px';
   }
 });
+
+const past = createPast({ get, esc, dial: $('dial'), globe: () => globe, changed: top => { if (mode === 'past') render(top); } });
 
 /* Actions */
 async function show(next) {
@@ -140,11 +146,12 @@ async function show(next) {
 async function loadEdition(id = edId(), tries = 0) {
   try { editions[id] = await get('/api/edition?id=' + id); }
   catch { if (!editions[id]?.areas) editions[id] = { error: 'Could not reach the news sources. Try again in a minute.' }; }
-  if (id === edId() && mode !== 'world') { status(); if (!open) render(false); paint(); }
+  if (id === edId()) { status(); if (!open) render(false); paint(); }
   // Slow sources arrive a little later
   if (editions[id].late && tries < 12) setTimeout(() => loadEdition(id, tries + 1), 2000);
 }
 function status() {
+  $('status').hidden = mode === 'past'; if (mode === 'past') return;
   const d = mode === 'world' ? world : editions[edId()]; if (!d?.at) { $('status').textContent = say('Getting the latest headlines…', 'செய்திகளைப் பெறுகிறது…'); return; }
   const t = new Date(d.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
   $('status').textContent = mode === 'world' ? `Updated ${t}. ` + (d.scanned < d.total ? `Reading country news, ${d.scanned} of ${d.total} so far.` : 'Click any country for its news.') : say(`Updated ${t}. Tap a ${mode === 'in' ? 'state' : 'district. Bigger kolams have more news'}.`, 'மாவட்டத்தைத் தொடவும். பெரிய கோலம், அதிகச் செய்திகள்.');
@@ -154,11 +161,12 @@ function setMode(m) {
   if (!['all', ...cats()].includes(cat)) cat = 'all';
   for (const b of $('modes').children) b.setAttribute('aria-pressed', b.dataset.mode === m);
   $('stage').className = m; $('tip').hidden = true; $('q').value = '';
-  $('globe').hidden = $('labels').hidden = m !== 'world'; globe.setActive(m === 'world'); flat.show(m !== 'world');
-  status(); render(); paint(); if (m !== 'world') loadEdition();
+  const round = m === 'world' || m === 'past';
+  $('globe').hidden = $('labels').hidden = !round; globe.setActive(round); flat.show(!round);
+  status(); render(); past.show(m === 'past'); paint(); if (!round) loadEdition();
 }
 $('modes').onclick = e => { const b = e.target.closest('button'); if (b) setMode(b.dataset.mode); };
-setInterval(() => { if (mode !== 'world') loadEdition(); }, 3e5);
+setInterval(() => { if (mode === 'tn' || mode === 'in') loadEdition(); }, 3e5);
 
 async function refresh() {
   try {
@@ -171,13 +179,15 @@ async function refresh() {
 }
 const pickCat = c => { cat = c; if (c === 'films') { open = null; ticket++; } if (c === 'films' || c === 'movies') films.load(); render(); paint(); };
 $('cats').onclick = e => { const b = e.target.closest('button'); if (b) pickCat(b.dataset.cat); };
+$('view').onchange = e => { if (mode === 'past') past.change(e); };
 $('view').onclick = e => {
+  if (mode === 'past') { past.click(e); return; }
   if (cat === 'films' && films.click(e)) return;
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.lang) { lang = b.dataset.lang; setMode('tn'); } else if (b.dataset.cat) pickCat(b.dataset.cat); else if ('back' in b.dataset) { $('q').value = ''; show(null); } else if ('retry' in b.dataset) open ? show({ ...open, error: null }) : mode === 'world' ? refresh() : loadEdition();
 };
 $('find').onsubmit = e => {
-  e.preventDefault(); const q = $('q').value.trim(); if (!q) return;
+  e.preventDefault(); const q = $('q').value.trim(); if (!q) return; if (mode === 'past') setMode('world');
   const is = n => n?.toLowerCase() === q.toLowerCase(), a = editions[edId()]?.areas?.find(a => is(a.name) || is(a.ta)), p = places.find(p => is(p.name));
   if (is('India')) setMode('in'); else if (is('Tamil Nadu') || is('தமிழ்நாடு')) setMode('tn'); else if (a && mode !== 'world') show({ area: a }); else if (p && mode !== 'world') { setMode('world'); show({ place: p }); } else if (p) show({ place: p }); else { cat = 'all'; show({ query: q }); }
 };
