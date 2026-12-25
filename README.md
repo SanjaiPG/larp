@@ -103,9 +103,18 @@ larp has no accounts, analytics or cookies. Your subjects and settings stay in y
 - The time machine takes about five seconds the first time you open a new day. Some pins mark only the country.
 - Film dates change often, and some languages have no list for next year yet.
 
-## Before you put it online
+## Use it on your phone
 
-larp is made for **personal use**, and the server only accepts connections from your own computer. Country news and search use Google News RSS, which is for personal, non-commercial use. Replace it with a licensed news API, and check each publisher's terms, before hosting larp for other people.
+[Render](https://render.com) can run larp so it opens on any device. `render.yaml` holds the settings.
+
+1. Push the code to GitHub.
+2. On Render, choose **New > Blueprint** and pick this repository.
+3. Confirm the deploy, then open the `onrender.com` address it gives you.
+4. On your phone, open that address and add it to your home screen from the browser menu.
+
+On the free plan, larp goes to sleep after 15 minutes without a visit. The next visit takes about a minute to wake it, and the news is collected again from the start.
+
+There is no login, so anyone who has the address can open it. Search engines are asked not to list it. larp is made for **personal use**: Google News RSS, used for country news and search, is for personal, non-commercial use only.
 
 ## Credits
 

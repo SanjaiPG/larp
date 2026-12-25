@@ -1,0 +1,13 @@
+# Setup for https://render.com: New > Blueprint, then choose this repository.
+services:
+  - type: web
+    name: larp
+    runtime: node
+    plan: free
+    region: singapore # the closest to India
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: TZ
+        value: Asia/Kolkata

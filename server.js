@@ -12,6 +12,7 @@ import { PLACES } from './lib/places.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PORT = +process.env.PORT || 4173;
+const HOST = process.env.RENDER ? '0.0.0.0' : '127.0.0.1'; // on Render the site must accept outside visitors
 const VENDOR = {
   '/vendor/three.js': 'node_modules/three/build/three.module.min.js',
   '/vendor/orbit.js': 'node_modules/three/examples/jsm/controls/OrbitControls.js',
@@ -33,12 +34,13 @@ const API = {
 };
 const send = (req, res, type, body, status = 200) => {
   const gz = /gzip/.test(req.headers['accept-encoding'] ?? '');
-  res.writeHead(status, { 'Content-Type': type + '; charset=utf-8', 'Cache-Control': 'no-cache', ...(gz && { 'Content-Encoding': 'gzip' }) });
+  res.writeHead(status, { 'Content-Type': type + '; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Robots-Tag': 'noindex', ...(gz && { 'Content-Encoding': 'gzip' }) });
   res.end(gz ? zlib.gzipSync(body) : body);
 };
 
 http.createServer(async (req, res) => {
-  const at = new URL(req.url, 'http://x');
+  let at; try { at = new URL(req.url, 'http://x'); } catch { res.writeHead(400).end('Bad address'); return; } // a malformed address must not stop the server
+  if (at.pathname === '/healthz') { res.end('ok'); return; } // Render checks this
   if (API[at.pathname]) {
     try { const out = await API[at.pathname](at.searchParams); return send(req, res, TYPES['.json'], JSON.stringify(out ?? { error: 'Unknown place' }), out ? 200 : 404); }
     catch (e) { return send(req, res, TYPES['.json'], JSON.stringify({ error: 'The news source did not answer.' }), 502); }
@@ -51,6 +53,6 @@ http.createServer(async (req, res) => {
     const body = await fs.readFile(file);
     send(req, res, TYPES[path.extname(file)] ?? 'application/octet-stream', body);
   } catch { res.writeHead(404).end('Not found'); }
-}).listen(PORT, '127.0.0.1', () => console.log(`larp: http://localhost:${PORT}`));
+}).listen(PORT, HOST, () => console.log(`larp: http://localhost:${PORT}`));
 
 start().then(async () => { const d = new Date(); past(`${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`).catch(() => {}); for (const id of ['tn', 'in', 'ta']) await edition(id).catch(() => {}); world().catch(() => {}); films().catch(() => {}); });
