@@ -100,29 +100,6 @@ All routes answer `GET` requests with JSON.
 
 larp has no accounts, analytics or cookies. Your subjects and settings stay in your browser. On your computer, searches go to Google News. On Cloudflare, they stay in your browser. Fonts load from Google Fonts, and pictures load from the publishers and Wikimedia.
 
-## Known limits
-
-- Subjects and places are chosen by keywords, so a story sometimes lands in the wrong one.
-- The time machine takes about five seconds the first time you open a new day. Some pins mark only the country.
-- Film dates change often, and some languages have no list for next year yet.
-
-## Put it on Cloudflare
-
-larp also runs on [Cloudflare Workers](https://workers.cloudflare.com), so it opens on any device while your computer is off. The free plan is enough for one person, and the repository can stay private.
-
-```sh
-npx wrangler login    # opens Cloudflare in your browser to sign in
-npm run deploy        # publishes larp and prints its address
-```
-
-Open the address on your phone and add it to your home screen from the browser menu. Run `npm run deploy` again after changing the code. To try it on your computer first, run `npx wrangler dev`.
-
-It uses the same news code as your computer. The difference is where that code runs: in the browser, with a small helper on Cloudflare that fetches the feeds. Each device therefore collects and remembers its own news. The first visit takes longest, and the film calendar fills in over a few minutes.
-
-Google News refuses many requests from Cloudflare's network, so this version uses publishers' own feeds instead, with extra ones added. Search, districts and countries look through the stories those feeds have now, so there are fewer results than on your computer.
-
-There is no login, so anyone who has the address can open it. Search engines are asked not to list it. larp is a **personal, non-commercial** project: check each publisher's terms before using it for anything more. Google News RSS, used on your computer, is for personal use only.
-
 ## Credits
 
 - **History:** [Wikipedia](https://en.wikipedia.org/wiki/Special:OnThisDay) (CC BY-SA 4.0), with pictures from Wikimedia Commons
