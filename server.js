@@ -4,29 +4,14 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 import zlib from 'node:zlib';
 import { fileURLToPath } from 'node:url';
-import { cached, place, polite, search, start, world } from './lib/news.js';
-import { area, edition } from './lib/editions.js';
-import { past as pastDay } from './lib/past.js';
-import { films } from './lib/films.js';
+import { answer, start } from './lib/routes.js';
 import { VENDOR } from './lib/vendor.js';
-import { PLACES } from './lib/places.js';
 
 const ROOT = path.dirname(fileURLToPath(import.meta.url));
 const PORT = +process.env.PORT || 4173;
 const HOST = process.env.RENDER ? '0.0.0.0' : '127.0.0.1'; // on Render the site must accept outside visitors
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' };
 
-const past = day => pastDay(day, { cached, polite });
-const API = {
-  '/api/places': async () => PLACES,
-  '/api/world': () => world(),
-  '/api/place': q => place(q.get('code')),
-  '/api/edition': q => edition(q.get('id')),
-  '/api/area': q => area(q.get('id'), q.get('area')),
-  '/api/search': q => search(q.get('q') ?? ''),
-  '/api/films': () => films(),
-  '/api/past': q => past(q.get('day'))
-};
 const send = (req, res, type, body, status = 200) => {
   const gz = /gzip/.test(req.headers['accept-encoding'] ?? '');
   res.writeHead(status, { 'Content-Type': type + '; charset=utf-8', 'Cache-Control': 'no-cache', 'X-Robots-Tag': 'noindex', ...(gz && { 'Content-Encoding': 'gzip' }) });
@@ -36,10 +21,7 @@ const send = (req, res, type, body, status = 200) => {
 http.createServer(async (req, res) => {
   let at; try { at = new URL(req.url, 'http://x'); } catch { res.writeHead(400).end('Bad address'); return; } // a malformed address must not stop the server
   if (at.pathname === '/healthz') { res.end('ok'); return; } // Render checks this
-  if (API[at.pathname]) {
-    try { const out = await API[at.pathname](at.searchParams); return send(req, res, TYPES['.json'], JSON.stringify(out ?? { error: 'Unknown place' }), out ? 200 : 404); }
-    catch (e) { return send(req, res, TYPES['.json'], JSON.stringify({ error: 'The news source did not answer.' }), 502); }
-  }
+  const a = await answer(at); if (a) return send(req, res, TYPES['.json'], JSON.stringify(a.body), a.status);
   try {
     const url = decodeURIComponent(at.pathname);
     const pub = path.join(ROOT, 'public');
@@ -50,4 +32,6 @@ http.createServer(async (req, res) => {
   } catch { res.writeHead(404).end('Not found'); }
 }).listen(PORT, HOST, () => console.log(`larp: http://localhost:${PORT}`));
 
-start().then(async () => { const d = new Date(); past(`${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`).catch(() => {}); for (const id of ['tn', 'in', 'ta']) await edition(id).catch(() => {}); world().catch(() => {}); films().catch(() => {}); });
+// Have today's news ready before anyone asks
+const today = new Date().toLocaleDateString('en-CA').slice(5), ready = address => answer(new URL(address, 'http://x'));
+start().then(async () => { ready('/api/past?day=' + today); for (const id of ['tn', 'in', 'ta']) await ready('/api/edition?id=' + id); ready('/api/world'); ready('/api/films'); });

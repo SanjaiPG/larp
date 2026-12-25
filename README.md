@@ -75,7 +75,8 @@ There is no build step. A small Node server reads the sources, sorts the stories
 | `lib/editions.js` | Sources for Tamil Nadu and India |
 | `lib/india.js`, `lib/places.js` | States, districts and countries |
 | `lib/films.js`, `lib/past.js` | Film calendar and time machine data |
-| `lib/pages.js`, `scripts/build.js` | Sources and builder for the GitHub Pages site |
+| `lib/routes.js` | Answers every API route |
+| `cloudflare/`, `scripts/build.js` | The Cloudflare helper, and the builder for that version |
 | `public/` | Everything in the browser |
 | `test/` | Tests |
 
@@ -96,7 +97,7 @@ All routes answer `GET` requests with JSON.
 
 ## Privacy
 
-larp has no accounts, analytics or cookies. Your subjects and settings stay in your browser. On your computer, searches go to Google News. On GitHub Pages, they stay in your browser, and the time machine asks Wikipedia and Wikidata directly. Your browser also contacts others: fonts load from Google Fonts, and pictures load from the publishers and Wikimedia.
+larp has no accounts, analytics or cookies. Your subjects and settings stay in your browser. Searches go to Google News, through your own server or your Cloudflare helper. Fonts load from Google Fonts, and pictures load from the publishers and Wikimedia.
 
 ## Known limits
 
@@ -104,31 +105,20 @@ larp has no accounts, analytics or cookies. Your subjects and settings stay in y
 - The time machine takes about five seconds the first time you open a new day. Some pins mark only the country.
 - Film dates change often, and some languages have no list for next year yet.
 
-## Put it on GitHub Pages
+## Put it on Cloudflare
 
-GitHub can collect the news every hour and publish larp as a ready-made site that opens on any device. `.github/workflows/pages.yml` does the work.
+larp also runs on [Cloudflare Workers](https://workers.cloudflare.com), so it opens on any device while your computer is off. The free plan is enough for one person, and the repository can stay private.
 
-1. On a free GitHub account, make the repository public: **Settings > General > Change repository visibility**.
-2. Choose **Settings > Pages > Source > GitHub Actions**.
-3. Push to `main`, or open **Actions > Update larp > Run workflow**.
-4. Open `https://<your user name>.github.io/larp/`, and add it to your phone's home screen from the browser menu.
+```sh
+npx wrangler login    # opens Cloudflare in your browser to sign in
+npm run deploy        # publishes larp and prints its address
+```
 
-It updates every hour from about 5 AM to midnight in India. GitHub sometimes starts late, and it pauses the schedule after 60 days without activity in the repository. **Run workflow** updates it at any time.
+Open the address on your phone and add it to your home screen from the browser menu. Run `npm run deploy` again after changing the code. To try it on your computer first, run `npx wrangler dev`.
 
-The published site differs from the one on your computer:
+It uses the same news code as your computer. The difference is where that code runs: in the browser, with a small helper on Cloudflare that fetches the feeds. Each device therefore collects and remembers its own news. The first visit takes longest, and the globe and film calendar fill in over a few minutes.
 
-| | On your computer | On GitHub Pages |
-|---|---|---|
-| News | Fetched as you read | Collected every hour |
-| Sources | Publishers and Google News | Publishers' own feeds only |
-| Search, districts and countries | Look up fresh stories | Look through the collected stories |
-| Time machine | Live | Live |
-
-To try that version yourself, `npm run build` writes it to `dist/`, which any web server can show.
-
-The site has no login, so anyone who has the address can open it. Search engines are asked not to list it. larp is a **personal, non-commercial** project: check each publisher's terms before using it for anything more. Google News RSS is for personal use only, so the published site never uses it.
-
-`render.yaml` is there too, if you would rather run the full server on [Render](https://render.com).
+There is no login, so anyone who has the address can open it. Search engines are asked not to list it. larp is a **personal, non-commercial** project: Google News RSS, used for country news and search, is for personal use only.
 
 ## Credits
 
