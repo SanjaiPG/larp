@@ -21,7 +21,7 @@ Tap a state on the India map, or spin the globe and click a country.
 | ![Map of India with headlines pinned to states](docs/india.jpg) | ![Globe with headlines pinned to countries](docs/world.jpg) |
 
 ### Time machine
-Choose a day and a month, then drag the slider through the years. The globe flies to where each event happened. Press **Play** to travel by itself, or show only India or only films.
+Click the date to pick any day, then drag the slider through the years. The globe flies to where each event happened. Press **Play** to travel by itself, or show only India or only films.
 
 ![The globe on 2 April 2011, pinned on Mumbai, when India won the Cricket World Cup](docs/time-machine.jpg)
 

@@ -74,7 +74,7 @@ function listHTML(stories, showPlace) {
 const KURAL = '<div class="kural"><p lang="ta">எப்பொருள் யார்யார்வாய்க் கேட்பினும் அப்பொருள்<br>மெய்ப்பொருள் காண்ப தறிவு.</p><span>Whatever you hear, and whoever says it, wisdom is finding the truth in it. Thirukkural 423</span></div>';
 function render(top = true) {
   $('cats').hidden = mode === 'past';
-  if (mode === 'past') { const v = $('view'), y = v.scrollTop, held = v.contains(document.activeElement) && document.activeElement.dataset.pick; v.innerHTML = past.html(); if (held) v.querySelector(`[data-pick=${held}]`).focus({ preventScroll: true }); v.scrollTop = top ? 0 : y; for (const im of v.querySelectorAll('img')) im.onerror = () => im.remove(); return; }
+  if (mode === 'past') { const v = $('view'), y = v.scrollTop, was = v.contains(document.activeElement) ? document.activeElement : null, held = was?.dataset.month ? `[data-month="${was.dataset.month}"]` : was?.dataset.day || was?.matches('.pdate') ? '.pdate' : was?.dataset.shift ? `[data-shift="${was.dataset.shift}"]` : null; v.innerHTML = past.html(); if (held) v.querySelector(held)?.focus({ preventScroll: true }); v.scrollTop = top ? 0 : y; for (const im of v.querySelectorAll('img')) im.onerror = () => im.remove(); return; }
   $('cats').innerHTML = ['all', ...cats()].map(c => `<button role="tab" aria-selected="${c === cat}" data-cat="${c}">${catName(c)}</button>`).join('');
   const v = $('view'), y = v.scrollTop, home = mode === 'world' ? world : editions[edId()], d = open ? open.data : home, title = (open?.area && (tamil() ? open.area.ta : open.area.name)) ?? open?.place?.name ?? (open && `“${open.query}”`);
   let body;
@@ -154,7 +154,7 @@ function status() {
   $('status').hidden = mode === 'past'; if (mode === 'past') return;
   const d = mode === 'world' ? world : editions[edId()]; if (!d?.at) { $('status').textContent = say('Getting the latest headlines…', 'செய்திகளைப் பெறுகிறது…'); return; }
   const t = new Date(d.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
-  $('status').textContent = mode === 'world' ? `Updated ${t}. ` + (d.scanned < d.total ? `Reading country news, ${d.scanned} of ${d.total} so far.` : 'Click any country for its news.') : say(`Updated ${t}. Tap a ${mode === 'in' ? 'state' : 'district. Bigger kolams have more news'}.`, 'மாவட்டத்தைத் தொடவும். பெரிய கோலம், அதிகச் செய்திகள்.');
+  $('status').textContent = mode === 'world' ? `Updated ${t}. ` + (d.scanned < d.total ? `Read ${d.scanned} of ${d.total}.` : 'Click any country.') : say(`Updated ${t}. Tap a ${mode === 'in' ? 'state' : 'district. Bigger kolams have more news'}.`, 'மாவட்டத்தைத் தொடவும். பெரிய கோலம், அதிகச் செய்திகள்.');
 }
 function setMode(m) {
   mode = m; open = null; ticket++; try { localStorage.mode = m; localStorage.lang = lang; } catch {}
@@ -179,8 +179,7 @@ async function refresh() {
 }
 const pickCat = c => { cat = c; if (c === 'films') { open = null; ticket++; } if (c === 'films' || c === 'movies') films.load(); render(); paint(); };
 $('cats').onclick = e => { const b = e.target.closest('button'); if (b) pickCat(b.dataset.cat); };
-$('view').addEventListener('focusin', e => { if (mode === 'past' && e.target.dataset.pick) past.stop(); }); // so Play cannot close an open list
-$('view').onchange = e => { if (mode === 'past') past.change(e); };
+$('view').onkeydown = e => { if (mode === 'past') past.key(e); };
 $('view').onclick = e => {
   if (mode === 'past') { past.click(e); return; }
   if (cat === 'films' && films.click(e)) return;

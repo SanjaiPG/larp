@@ -6,7 +6,7 @@ const MONTHS = Array.from({ length: 12 }, (_, i) => new Date(2024, i, 1).toLocal
 
 export function createPast({ get, esc, dial, globe, changed }) {
   const now = new Date();
-  let day = `${two(now.getMonth() + 1)}-${two(now.getDate())}`, want = null, filter = 'all', data = null, error = false, years = [], at = 0, timer = null, wait = null, ticket = 0, on = false, all = false;
+  let day = `${two(now.getMonth() + 1)}-${two(now.getDate())}`, want = null, filter = 'all', data = null, error = false, years = [], at = 0, timer = null, wait = null, ticket = 0, on = false, all = false, page = 0; // page: the month open in the calendar, 0 when closed
   const $ = s => dial.querySelector(s);
   const date = () => new Date(2024, +day.slice(0, 2) - 1, +day.slice(3)), dayName = () => date().toLocaleDateString('en-IN', { day: 'numeric', month: 'long' });
   const yearName = y => y < 0 ? `${-y} BC` : String(y);
@@ -39,9 +39,8 @@ export function createPast({ get, esc, dial, globe, changed }) {
     const first = items().filter(e => e.kind === 'event' && e.lat !== undefined && !/kill|massacre|dead|death|burn|crash|bomb|attack|murder|execut|sink|earthquake/i.test(e.text)), start = first.filter(e => e.india).at(-1) ?? first.filter(e => e.top).at(-1) ?? first.at(-1);
     go(near >= 0 ? near : Math.max(0, years.indexOf(start?.year ?? years.at(-1))));
   }
-  async function load(d, year, pause = 0) {
+  async function load(d, year) {
     const mine = ++ticket; stop(); day = d; want = year; data = null; error = false; years = []; at = 0; all = false; face(); changed(true); pins(false);
-    if (pause) { await new Promise(f => setTimeout(f, pause)); if (mine !== ticket) return; }
     try { const got = await get('/api/past?day=' + d); if (mine === ticket) data = got; } catch { if (mine === ticket) error = true; }
     if (mine !== ticket) return; if (data) refilter(want); else { face(); changed(true); }
     if (data?.films === 'late') setTimeout(films, 2500, mine, 8);
@@ -57,10 +56,12 @@ export function createPast({ get, esc, dial, globe, changed }) {
   $('input').oninput = e => { if (timer) stop(); go(+e.target.value, true); };
 
   const card = e => `<li class="pcard">${e.image ? `<img src="${esc(e.image)}" alt="" loading="lazy">` : ''}<div><b>${esc(e.text)}</b>${e.langs ? `<span class="flang">${e.langs.join(', ')}</span>` : ''}${e.url ? `<a class="more" href="${esc(e.url)}" target="_blank" rel="noopener noreferrer" aria-label="Read about ${esc(e.text.slice(0, 80))}">Read more</a>` : ''}</div></li>`;
-  const list = (part, names, value) => `<select data-pick="${part}" aria-label="${part === 'day' ? 'Day' : 'Month'}">${names.map((n, i) => `<option value="${i + 1}"${i + 1 === value ? ' selected' : ''}>${n}</option>`).join('')}</select>`;
-  const days = () => Array.from({ length: lastDay(+day.slice(0, 2)) }, (_, i) => i + 1);
+  const chip = (part, value, text, name, now) => `<button data-${part}="${value}" aria-pressed="${value === now}" aria-label="${name}">${text}</button>`;
+  /** Twelve months and the days of the chosen one. Picking a month only turns the page; picking a day travels. */
+  const calendar = () => `<div class="pcal" role="group" aria-label="Choose a day"><p>Pick any day, like your birthday</p><div class="pmonths">${MONTHS.map((n, i) => chip('month', i + 1, n.slice(0, 3), n, page)).join('')}</div>
+    <div class="pdays">${Array.from({ length: lastDay(page) }, (_, i) => chip('day', i + 1, i + 1, `${i + 1} ${MONTHS[page - 1]}`, page === +day.slice(0, 2) ? +day.slice(3) : 0)).join('')}</div></div>`;
   function html() {
-    const top = `<div class="pday"><button data-shift="-1" aria-label="Day before">‹</button><h2>${dayName()}</h2><button data-shift="1" aria-label="Day after">›</button></div><div class="ppick">Go to any date, like your birthday <span>${list('day', days(), +day.slice(3))}${list('month', MONTHS, +day.slice(0, 2))}</span></div>
+    const top = `<div class="pday"><button data-shift="-1" aria-label="Day before">‹</button><button class="pdate" data-open aria-expanded="${page > 0}"><h2>${dayName()}</h2><svg viewBox="0 0 18 18" aria-hidden="true"><path d="M3 6l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6"/></svg></button><button data-shift="1" aria-label="Day after">›</button></div>${page ? calendar() : ''}
       <div class="fpick" role="group" aria-label="Show">${Object.entries(FILTERS).map(([f, n]) => `<button data-show="${f}" aria-pressed="${f === filter}">${n}</button>`).join('')}</div>`;
     if (error) return top + '<p>History is not answering right now.</p><button class="back" data-reload>Try again</button>';
     if (!data) return top + '<div class="wait"></div>'.repeat(5);
@@ -73,16 +74,15 @@ export function createPast({ get, esc, dial, globe, changed }) {
   }
   function click(e) {
     const b = e.target.closest('button'); if (!b) return false; const s = b.dataset;
-    if (s.shift) { const d = date(); d.setDate(d.getDate() + +s.shift); load(`${two(d.getMonth() + 1)}-${two(d.getDate())}`); }
+    if ('open' in s) { stop(); page = page ? 0 : +day.slice(0, 2); changed(false); }
+    else if (s.month) { page = +s.month; changed(false); }
+    else if (s.day) { const d = `${two(page)}-${two(s.day)}`; page = 0; filter = 'all'; load(d); }
+    else if (s.shift) { page = 0; const d = date(); d.setDate(d.getDate() + +s.shift); load(`${two(d.getMonth() + 1)}-${two(d.getDate())}`); }
     else if (s.show) { stop(); const y = years[at]; filter = s.show; all = false; refilter(filter === 'all' ? y : undefined); }
     else if (s.year) { stop(); go(years.indexOf(+s.year)); }
     else if ('every' in s) { all = true; changed(false); } else if ('reload' in s) load(day, want ?? undefined); else return false;
     return true;
   }
-  function change(e) {
-    const { pick: part } = e.target.dataset; if (!part) return;
-    const m = part === 'month' ? +e.target.value : +day.slice(0, 2), d = part === 'day' ? +e.target.value : +day.slice(3);
-    filter = 'all'; load(`${two(m)}-${two(Math.min(d, lastDay(m)))}`, undefined, 700); // 31 becomes 30 in a shorter month
-  }
-  return { html, click, change, stop, show(v) { on = v; dial.hidden = !v; if (!v) return stop(); if (!data && !years.length) load(day); else { face(); pins(); } } };
+  function key(e) { if (e.key === 'Escape' && page) { page = 0; changed(false); dial.ownerDocument.querySelector('.pdate').focus(); } }
+  return { html, click, key, show(v) { on = v; dial.hidden = !v; if (!v) return stop(); if (!data && !years.length) load(day); else { face(); pins(); } } };
 }

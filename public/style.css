@@ -99,15 +99,21 @@ svg.i{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 .drow input{flex:1;height:44px;margin:0 6px;appearance:none;background:none;cursor:pointer}.drow input::-webkit-slider-runnable-track{height:6px;border-radius:3px;background:#ffffff8c}.drow input::-moz-range-track{height:6px;border-radius:3px;background:#ffffff8c}
 .drow input::-webkit-slider-thumb{appearance:none;width:28px;height:28px;margin-top:-11px;border-radius:50%;background:var(--yellow);border:3px solid #fff}.drow input::-moz-range-thumb{width:24px;height:24px;border-radius:50%;background:var(--yellow);border:3px solid #fff}
 .pday{display:flex;align-items:center;justify-content:space-between}#view .pday h2{margin:0}.pday button{width:44px;height:44px;font-size:32px;line-height:1;color:var(--blue)}
-.ppick{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px;margin:8px 0 14px;font-weight:600}.ppick span{display:flex;gap:8px}.ppick select{font:inherit;background:#fff;color:var(--ink);min-height:44px;border:1px solid #9aa1b3;border-radius:4px;padding:0 10px}
+
 .pyear{font-size:52px;font-weight:800;letter-spacing:-.04em;line-height:1;margin:22px 0 -6px;color:var(--blue)}
 .pcard{display:flex;gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}.pcard img{width:132px;height:100px;object-fit:cover;object-position:50% 25%;border-radius:4px;background:var(--line);flex:none}.pcard b{font-size:18px;line-height:1.35;font-weight:600;display:block}.pcard .flang{display:block;font-weight:600;color:var(--blue);margin-top:2px}.pcard .more{display:inline-flex;align-items:center;min-height:36px;font-weight:600;color:var(--blue)}.pcard .more:hover{text-decoration:underline}
 .pmore button{display:grid;grid-template-columns:72px 1fr;width:100%;text-align:left;padding:10px 0;border-bottom:1px solid var(--line);line-height:1.35}.pmore button:hover span{text-decoration:underline}.pmore b{font-size:18px;color:var(--blue)}
 @media(max-width:800px){header{gap:0 12px;right:12px}#dial{left:16px;right:16px;bottom:12px}.dyear{font-size:56px}.dago{font-size:15px;margin:2px 0 6px}#stage.past{height:min(74vh,600px)}.pcard img{width:104px;height:84px}}
-
-/* Tabs: above the news on a computer, along the bottom edge on a phone */
-#modes{display:flex;justify-content:space-between;flex:none;padding:0 24px}
-#modes button{height:56px;font-size:18px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;color:#4d5670;border-block:4px solid transparent}
-#modes button:hover{color:var(--blue)}#modes [aria-pressed=true]{color:var(--blue);border-bottom-color:var(--blue)}#modes button:focus-visible{outline-offset:-3px}
-header h1{line-height:1}#status{margin-top:10px}
-@media(max-width:800px){#modes{position:fixed;inset:auto 0 0;z-index:5;padding:0 16px env(safe-area-inset-bottom);background:#fff;border-top:1px solid var(--line)}#modes button{font-size:16px;border-top-color:transparent}#modes [aria-pressed=true]{border-color:var(--blue) transparent transparent}body{padding-bottom:calc(57px + env(safe-area-inset-bottom))}}
+/* Tabs: beside the logo. One yellow underline marks the current page; focus colours the word, with no box */
+.slim{display:none}#modes{display:flex;gap:28px;pointer-events:auto}
+#stage #modes button{padding:0;display:flex;align-items:center;height:44px;font-size:23px;font-weight:700;letter-spacing:-.01em;white-space:nowrap;color:#c9d7ff;border-block:4px solid transparent;outline:0}
+#stage #modes button:hover{color:#fff}#stage #modes [aria-pressed=true]{color:#fff;border-bottom-color:var(--yellow)}#stage #modes button:focus-visible{color:var(--yellow)}
+header h1{height:44px;line-height:1}#status{margin-top:12px}
+@media(max-width:1200px){#modes{gap:18px}#stage #modes button{font-size:19px}header{gap:0 20px}}
+@media(max-width:800px){.wide{display:none}.slim{display:inline}#modes{gap:12px}#stage #modes button{font-size:17px}header{gap:0 13px;right:8px}}
+/* Time machine: the date opens a calendar of days, with no year */
+.pdate{flex:1;display:flex;justify-content:center;align-items:center;gap:10px;min-height:48px;border-radius:4px}.pdate svg{width:18px;height:18px;color:var(--blue);transition:transform .15s}.pdate[aria-expanded=true] svg{transform:rotate(180deg)}.pdate:hover h2{color:var(--blue)}
+.pcal{margin:6px 0 18px;padding:14px;background:#eef2fd;border-radius:8px}.pcal p{margin:0 0 10px;font-weight:600}
+.pmonths{display:grid;grid-template-columns:repeat(6,1fr);gap:4px;margin-bottom:12px}.pdays{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.pcal button{min-height:44px;border-radius:6px;font-weight:600;font-size:16px}.pdays button{background:#fff}.pcal button:hover{background:#d3defb}.pcal [aria-pressed=true]{background:var(--blue);color:#fff}.pcal [aria-pressed=true]:hover{background:var(--deep)}
+#view .fpick{margin-top:12px}
