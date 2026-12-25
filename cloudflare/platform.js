@@ -5,4 +5,5 @@ const run = async (mode, act) => { const box = (await db).transaction('kept', mo
 export const read = async () => (await run('readonly', b => b.get('news'))) ?? {};
 export const write = store => run('readwrite', b => b.put(store, 'news'));
 export const ask = (url, signal) => fetch('/feed?u=' + encodeURIComponent(url), { signal });
+export const GOOGLE = false;
 export const PACE = 2000;

@@ -72,6 +72,7 @@ There is no build step. A small Node server reads the sources, sorts the stories
 | `server.js` | Web server and API routes |
 | `lib/feeds.js` | Reads feeds, merges reports, sorts them by subject and place |
 | `lib/news.js` | Fetches politely and caches |
+| `lib/sources.js`, `lib/collected.js` | Extra sources, and search without Google News, for Cloudflare |
 | `lib/editions.js` | Sources for Tamil Nadu and India |
 | `lib/india.js`, `lib/places.js` | States, districts and countries |
 | `lib/films.js`, `lib/past.js` | Film calendar and time machine data |
@@ -97,7 +98,7 @@ All routes answer `GET` requests with JSON.
 
 ## Privacy
 
-larp has no accounts, analytics or cookies. Your subjects and settings stay in your browser. Searches go to Google News, through your own server or your Cloudflare helper. Fonts load from Google Fonts, and pictures load from the publishers and Wikimedia.
+larp has no accounts, analytics or cookies. Your subjects and settings stay in your browser. On your computer, searches go to Google News. On Cloudflare, they stay in your browser. Fonts load from Google Fonts, and pictures load from the publishers and Wikimedia.
 
 ## Known limits
 
@@ -116,9 +117,11 @@ npm run deploy        # publishes larp and prints its address
 
 Open the address on your phone and add it to your home screen from the browser menu. Run `npm run deploy` again after changing the code. To try it on your computer first, run `npx wrangler dev`.
 
-It uses the same news code as your computer. The difference is where that code runs: in the browser, with a small helper on Cloudflare that fetches the feeds. Each device therefore collects and remembers its own news. The first visit takes longest, and the globe and film calendar fill in over a few minutes.
+It uses the same news code as your computer. The difference is where that code runs: in the browser, with a small helper on Cloudflare that fetches the feeds. Each device therefore collects and remembers its own news. The first visit takes longest, and the film calendar fills in over a few minutes.
 
-There is no login, so anyone who has the address can open it. Search engines are asked not to list it. larp is a **personal, non-commercial** project: Google News RSS, used for country news and search, is for personal use only.
+Google News refuses many requests from Cloudflare's network, so this version uses publishers' own feeds instead, with extra ones added. Search, districts and countries look through the stories those feeds have now, so there are fewer results than on your computer.
+
+There is no login, so anyone who has the address can open it. Search engines are asked not to list it. larp is a **personal, non-commercial** project: check each publisher's terms before using it for anything more. Google News RSS, used on your computer, is for personal use only.
 
 ## Credits
 

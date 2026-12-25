@@ -1,7 +1,9 @@
 // The helper on Cloudflare. It fetches news feeds for larp, from larp's own sources only; the pages are plain files.
-export const HOSTS = new Set(`news.google.com en.wikipedia.org query.wikidata.org feeds.bbci.co.uk www.theguardian.com techcrunch.com www.artificialintelligence-news.com news.ycombinator.com dev.to lobste.rs github.blog stackoverflow.blog
+export const HOSTS = new Set(`en.wikipedia.org query.wikidata.org feeds.bbci.co.uk www.theguardian.com techcrunch.com www.artificialintelligence-news.com news.ycombinator.com dev.to lobste.rs github.blog stackoverflow.blog
 www.theverge.com feeds.arstechnica.com feeds.feedburner.com www.polygon.com www.motor1.com electrek.co www.autosport.com variety.com deadline.com www.hollywoodreporter.com www.nme.com pitchfork.com www.billboard.com www.espn.com
-www.odditycentral.com rss.upi.com hackaday.com newatlas.com www.atlasobscura.com boingboing.net www.space.com www.sciencealert.com www.newscientist.com www.scotusblog.com www.thehindu.com indianexpress.com yourstory.com inc42.com entrackr.com`.split(/\s+/));
+www.odditycentral.com rss.upi.com hackaday.com newatlas.com www.atlasobscura.com boingboing.net www.space.com www.sciencealert.com www.newscientist.com www.scotusblog.com www.thehindu.com indianexpress.com yourstory.com inc42.com entrackr.com
+timesofindia.indiatimes.com www.gaadiwaadi.com www.barandbench.com www.dtnext.in tamil.news18.com tamil.abplive.com www.dailythanthi.com www.dinamani.com www.maalaimalar.com www.hindutamil.in www.vikatan.com
+www.aljazeera.com rss.dw.com www.france24.com en.mercopress.com globalvoices.org www.nasa.gov`.split(/\s+/));
 const say = (status, text) => new Response(text, { status, headers: { 'Content-Type': 'text/plain; charset=utf-8' } });
 
 export default {
