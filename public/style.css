@@ -109,3 +109,8 @@ svg.i{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.9;stro
 .pmore button{display:grid;grid-template-columns:72px 1fr;width:100%;text-align:left;padding:10px 0;border-bottom:1px solid var(--line);line-height:1.35}.pmore button:hover span{text-decoration:underline}.pmore b{font-size:18px;color:var(--blue)}
 @media(max-width:1050px){#modes{gap:16px}#modes button{font-size:19px}header{gap:0 18px}}
 @media(max-width:800px){.wide{display:none}.slim{display:inline}#modes{gap:11px}#modes button{font-size:17px}header{gap:0 12px;right:12px}#dial{left:16px;right:16px;bottom:12px}.dyear{font-size:56px}.dago{font-size:15px;margin:2px 0 6px}#stage.past{height:min(74vh,600px)}.pcard img{width:104px;height:84px}}
+
+/* Tabs: one underline marks the current page; keyboard focus turns the word yellow instead of boxing it */
+#stage #modes button{outline:0;display:flex;align-items:center;height:44px;text-decoration:none;border-block:4px solid transparent;transition:color .12s}
+#stage #modes [aria-pressed=true]{border-bottom-color:var(--yellow)}#stage #modes button:focus-visible{color:var(--yellow)}
+header h1{height:44px;line-height:1}#status{margin-top:12px}
