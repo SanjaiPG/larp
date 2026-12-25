@@ -1,23 +1,116 @@
-# larp
+<p align="center"><img src="docs/logo.svg" width="96" alt="larp logo: a white kolam flower with a gold centre"></p>
 
-Your news: AI, coding, tech, gaming, cars, movies, music, sports, crazy stuff and more, from Tamil Nadu, India and the world, with a kolam map of Tamil Nadu districts, an India state map and a globe.
+<h1 align="center">larp</h1>
 
-    npm install
-    npm start
+<p align="center">The news on a map: Tamil Nadu, India and the world, today and on any day in history.</p>
 
-Open http://localhost:4173. `npm test` checks feed reading and sorting.
+![Tamil Nadu drawn as a kolam, with a flower for each district in the news, next to the film release calendar](docs/tamil-nadu.jpg)
 
-| File | Job |
+larp shows what is happening and where. Pick a place on the map to read its news, choose the subjects you care about, or travel back to see what happened on your birthday. It runs on your own computer, with no account and no API keys.
+
+## What it does
+
+### Tamil Nadu, district by district
+The state is drawn as a kolam. Each flower is a district, and a bigger flower means more news. Read it in English or Tamil.
+
+### India and the world
+Tap a state on the India map, or spin the globe and click a country.
+
+| India | World |
 |---|---|
-| `lib/feeds.js` | Reads feeds, merges reports of one event, sorts headlines into subjects and places |
-| `lib/news.js` | Fetches politely and caches in `.cache/news.json` |
-| `lib/past.js`, `public/past.js` | Time machine: any day through the years, from Wikipedia and Wikidata |
-| `lib/films.js`, `public/films.js` | Film release calendar, from Wikipedia's yearly lists (CC BY-SA 4.0) |
-| `public/catchup.js`, `public/pick.js` | The daily catch-up: ten stories from your subjects, then a strange one |
-| `public/` | The globe and headline panel |
+| ![Map of India with headlines pinned to states](docs/india.jpg) | ![Globe with headlines pinned to countries](docs/world.jpg) |
 
-World news comes from publisher RSS feeds (BBC, the Guardian, Variety, ESPN and others). Country news and search use Google News RSS, which is licensed for **personal, non-commercial use only**. Swap in a licensed news API before putting this online.
+### Time machine
+Choose a day and a month, then drag the slider through the years. The globe flies to where each event happened. Press **Play** to travel by itself, or show only India or only films.
 
-## India and Tamil Nadu
+![The globe on 2 April 2011, pinned on Mumbai, when India won the Cricket World Cup](docs/time-machine.jpg)
 
-`lib/editions.js` lists the sources and `lib/india.js` the states, districts and their names in English and Tamil. The Tamil Nadu map is a kolam: each flower is a district headquarters, and its size is the number of recent stories. State outlines are from [@svg-maps/india](https://www.npmjs.com/package/@svg-maps/india) by Victor Cazanave, CC BY 4.0.
+### Morning catch-up
+Ten short stories from the subjects you like, always ending with something strange.
+
+![Choosing subjects for the morning catch-up](docs/catch-up.jpg)
+
+### And more
+- **Film releases:** a calendar for Kollywood, Bollywood, Tollywood, Mollywood, Sandalwood, Hollywood, Korean, Japanese and other films
+- **Subjects:** news, AI, coding, tech, gaming, movies, music, sports, cars and bikes, crazy stuff, space, startups, jobs and law
+- **Search:** any place or topic
+- **Phones:** the layout adapts to small screens
+
+## Run it
+
+You need [Node.js](https://nodejs.org). larp is developed on version 24.
+
+```sh
+git clone https://github.com/SanjaiPG/larp.git
+cd larp
+npm install
+npm start
+```
+
+Open <http://localhost:4173>. The first start takes a little longer while larp collects the news.
+
+To use another port, set `PORT` before starting:
+
+```sh
+PORT=8080 npm start                  # macOS, Linux
+$env:PORT = 8080; npm start          # Windows PowerShell
+```
+
+Run the tests with `npm test`.
+
+## How it works
+
+There is no build step. A small Node server reads the sources, sorts the stories and serves plain JavaScript modules to the browser. [three.js](https://threejs.org) draws the globe, and the flat maps are SVG.
+
+1. **Fetch.** Feeds are read one at a time per site, with a pause between requests, and kept in `.cache/news.json`.
+2. **Merge.** Reports of the same event become one story.
+3. **Sort.** Headlines are matched to a subject and a place by the words in them.
+4. **Show.** The map and the news panel display the same stories.
+
+| Path | What it does |
+|---|---|
+| `server.js` | Web server and API routes |
+| `lib/feeds.js` | Reads feeds, merges reports, sorts them by subject and place |
+| `lib/news.js` | Fetches politely and caches |
+| `lib/editions.js` | Sources for Tamil Nadu and India |
+| `lib/india.js`, `lib/places.js` | States, districts and countries |
+| `lib/films.js`, `lib/past.js` | Film calendar and time machine data |
+| `public/` | Everything in the browser |
+| `test/` | Tests |
+
+### API
+
+All routes answer `GET` requests with JSON.
+
+| Route | Returns |
+|---|---|
+| `/api/world` | World stories |
+| `/api/edition?id=tn` | An edition: `tn` (Tamil Nadu), `ta` (Tamil Nadu in Tamil) or `in` (India) |
+| `/api/area?id=tn&area=…` | One district or state |
+| `/api/place?code=…` | One country |
+| `/api/places` | The list of countries |
+| `/api/search?q=…` | Search results |
+| `/api/films` | Film releases |
+| `/api/past?day=04-02` | A day in history, as month-day |
+
+## Privacy
+
+larp has no accounts, analytics or cookies. Your subjects and settings stay in your browser. Searches go to Google News, fonts load from Google Fonts, and pictures load from the publishers and Wikimedia.
+
+## Known limits
+
+- Subjects and places are chosen by keywords, so a story sometimes lands in the wrong one.
+- The time machine takes about five seconds the first time you open a new day. Some pins mark only the country.
+- Film dates change often, and some languages have no list for next year yet.
+
+## Before you put it online
+
+larp is made for **personal use**, and the server only accepts connections from your own computer. Country news and search use Google News RSS, which is for personal, non-commercial use. Replace it with a licensed news API, and check each publisher's terms, before hosting larp for other people.
+
+## Credits
+
+- **History:** [Wikipedia](https://en.wikipedia.org/wiki/Special:OnThisDay) (CC BY-SA 4.0), with pictures from Wikimedia Commons
+- **Films:** Wikipedia's yearly film lists (CC BY-SA 4.0) and [Wikidata](https://www.wikidata.org) (CC0)
+- **India map:** [@svg-maps/india](https://www.npmjs.com/package/@svg-maps/india) by Victor Cazanave (CC BY 4.0)
+- **World map:** [world-atlas](https://github.com/topojson/world-atlas), from Natural Earth
+- **News:** headlines and pictures belong to their publishers, and every story links to the original

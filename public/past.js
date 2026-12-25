@@ -2,6 +2,8 @@
 const two = n => String(n).padStart(2, '0'), FILTERS = { all: 'Everything', india: 'India', film: 'Films' };
 const TITLE = { event: 'What happened', film: 'In theatres that day', birth: 'Born', death: 'Died' };
 
+const MONTHS = Array.from({ length: 12 }, (_, i) => new Date(2024, i, 1).toLocaleDateString('en-IN', { month: 'long' })), lastDay = m => new Date(2024, m, 0).getDate(); // 2024 so that 29 February counts
+
 export function createPast({ get, esc, dial, globe, changed }) {
   const now = new Date();
   let day = `${two(now.getMonth() + 1)}-${two(now.getDate())}`, want = null, filter = 'all', data = null, error = false, years = [], at = 0, timer = null, wait = null, ticket = 0, on = false, all = false;
@@ -37,8 +39,9 @@ export function createPast({ get, esc, dial, globe, changed }) {
     const first = items().filter(e => e.kind === 'event' && e.lat !== undefined && !/kill|massacre|dead|death|burn|crash|bomb|attack|murder|execut|sink|earthquake/i.test(e.text)), start = first.filter(e => e.india).at(-1) ?? first.filter(e => e.top).at(-1) ?? first.at(-1);
     go(near >= 0 ? near : Math.max(0, years.indexOf(start?.year ?? years.at(-1))));
   }
-  async function load(d, year) {
+  async function load(d, year, pause = 0) {
     const mine = ++ticket; stop(); day = d; want = year; data = null; error = false; years = []; at = 0; all = false; face(); changed(true); pins(false);
+    if (pause) { await new Promise(f => setTimeout(f, pause)); if (mine !== ticket) return; }
     try { const got = await get('/api/past?day=' + d); if (mine === ticket) data = got; } catch { if (mine === ticket) error = true; }
     if (mine !== ticket) return; if (data) refilter(want); else { face(); changed(true); }
     if (data?.films === 'late') setTimeout(films, 2500, mine, 8);
@@ -54,8 +57,10 @@ export function createPast({ get, esc, dial, globe, changed }) {
   $('input').oninput = e => { if (timer) stop(); go(+e.target.value, true); };
 
   const card = e => `<li class="pcard">${e.image ? `<img src="${esc(e.image)}" alt="" loading="lazy">` : ''}<div><b>${esc(e.text)}</b>${e.langs ? `<span class="flang">${e.langs.join(', ')}</span>` : ''}${e.url ? `<a class="more" href="${esc(e.url)}" target="_blank" rel="noopener noreferrer" aria-label="Read about ${esc(e.text.slice(0, 80))}">Read more</a>` : ''}</div></li>`;
+  const list = (part, names, value) => `<select data-pick="${part}" aria-label="${part === 'day' ? 'Day' : 'Month'}">${names.map((n, i) => `<option value="${i + 1}"${i + 1 === value ? ' selected' : ''}>${n}</option>`).join('')}</select>`;
+  const days = () => Array.from({ length: lastDay(+day.slice(0, 2)) }, (_, i) => i + 1);
   function html() {
-    const top = `<div class="pday"><button data-shift="-1" aria-label="Day before">‹</button><h2>${dayName()}</h2><button data-shift="1" aria-label="Day after">›</button></div><label class="ppick">Go to any date, like your birthday <input type="date" max="${now.toLocaleDateString('en-CA')}"></label>
+    const top = `<div class="pday"><button data-shift="-1" aria-label="Day before">‹</button><h2>${dayName()}</h2><button data-shift="1" aria-label="Day after">›</button></div><div class="ppick">Go to any date, like your birthday <span>${list('day', days(), +day.slice(3))}${list('month', MONTHS, +day.slice(0, 2))}</span></div>
       <div class="fpick" role="group" aria-label="Show">${Object.entries(FILTERS).map(([f, n]) => `<button data-show="${f}" aria-pressed="${f === filter}">${n}</button>`).join('')}</div>`;
     if (error) return top + '<p>History is not answering right now.</p><button class="back" data-reload>Try again</button>';
     if (!data) return top + '<div class="wait"></div>'.repeat(5);
@@ -74,6 +79,10 @@ export function createPast({ get, esc, dial, globe, changed }) {
     else if ('every' in s) { all = true; changed(false); } else if ('reload' in s) load(day, want ?? undefined); else return false;
     return true;
   }
-  function change(e) { if (e.target.type !== 'date' || !e.target.value) return; const [y, m, d] = e.target.value.split('-'); if (+y < 1000) return; filter = 'all'; load(`${m}-${d}`, +y); }
-  return { html, click, change, show(v) { on = v; dial.hidden = !v; if (!v) return stop(); if (!data && !years.length) load(day); else { face(); pins(); } } };
+  function change(e) {
+    const { pick: part } = e.target.dataset; if (!part) return;
+    const m = part === 'month' ? +e.target.value : +day.slice(0, 2), d = part === 'day' ? +e.target.value : +day.slice(3);
+    filter = 'all'; load(`${two(m)}-${two(Math.min(d, lastDay(m)))}`, undefined, 700); // 31 becomes 30 in a shorter month
+  }
+  return { html, click, change, stop, show(v) { on = v; dial.hidden = !v; if (!v) return stop(); if (!data && !years.length) load(day); else { face(); pins(); } } };
 }

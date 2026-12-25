@@ -74,7 +74,7 @@ function listHTML(stories, showPlace) {
 const KURAL = '<div class="kural"><p lang="ta">எப்பொருள் யார்யார்வாய்க் கேட்பினும் அப்பொருள்<br>மெய்ப்பொருள் காண்ப தறிவு.</p><span>Whatever you hear, and whoever says it, wisdom is finding the truth in it. Thirukkural 423</span></div>';
 function render(top = true) {
   $('cats').hidden = mode === 'past';
-  if (mode === 'past') { const v = $('view'), y = v.scrollTop; v.innerHTML = past.html(); v.scrollTop = top ? 0 : y; for (const im of v.querySelectorAll('img')) im.onerror = () => im.remove(); return; }
+  if (mode === 'past') { const v = $('view'), y = v.scrollTop, held = v.contains(document.activeElement) && document.activeElement.dataset.pick; v.innerHTML = past.html(); if (held) v.querySelector(`[data-pick=${held}]`).focus({ preventScroll: true }); v.scrollTop = top ? 0 : y; for (const im of v.querySelectorAll('img')) im.onerror = () => im.remove(); return; }
   $('cats').innerHTML = ['all', ...cats()].map(c => `<button role="tab" aria-selected="${c === cat}" data-cat="${c}">${catName(c)}</button>`).join('');
   const v = $('view'), y = v.scrollTop, home = mode === 'world' ? world : editions[edId()], d = open ? open.data : home, title = (open?.area && (tamil() ? open.area.ta : open.area.name)) ?? open?.place?.name ?? (open && `“${open.query}”`);
   let body;
@@ -179,6 +179,7 @@ async function refresh() {
 }
 const pickCat = c => { cat = c; if (c === 'films') { open = null; ticket++; } if (c === 'films' || c === 'movies') films.load(); render(); paint(); };
 $('cats').onclick = e => { const b = e.target.closest('button'); if (b) pickCat(b.dataset.cat); };
+$('view').addEventListener('focusin', e => { if (mode === 'past' && e.target.dataset.pick) past.stop(); }); // so Play cannot close an open list
 $('view').onchange = e => { if (mode === 'past') past.change(e); };
 $('view').onclick = e => {
   if (mode === 'past') { past.click(e); return; }
