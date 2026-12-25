@@ -1,0 +1,41 @@
+name: Update larp
+on:
+  schedule:
+    - cron: '17 0-18,23 * * *' # every hour from 4:47 AM to 11:47 PM in India (GitHub uses UTC)
+  push:
+    branches: [main]
+  workflow_dispatch: # the "Run workflow" button
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: pages
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    env:
+      TZ: Asia/Kolkata
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - uses: actions/cache@v6 # keeps film lists and earlier headlines between runs
+        with:
+          path: .cache/pages.json
+          key: news-${{ github.run_id }}
+          restore-keys: news-
+      - run: npm run build
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: dist
+      - id: deploy
+        uses: actions/deploy-pages@v5

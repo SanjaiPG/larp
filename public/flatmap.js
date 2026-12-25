@@ -1,5 +1,5 @@
 // The India state map and the Tamil Nadu kolam. Both are plain SVG.
-import india from '/vendor/india.js';
+import india from './vendor/india.js';
 import { calmMotion } from './globe.js';
 
 const NS = 'http://www.w3.org/2000/svg';

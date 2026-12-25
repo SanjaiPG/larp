@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { OrbitControls } from '/vendor/orbit.js';
+import { OrbitControls } from './vendor/orbit.js';
 
 const RAD = Math.PI / 180;
 export const calmMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;

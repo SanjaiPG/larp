@@ -6,7 +6,8 @@ import { createPast } from './past.js';
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
-const get = async u => { const r = await fetch(u), j = await r.json(); if (!r.ok) throw new Error(j.error); return j; };
+const ready = !!document.querySelector('meta[name=larp]'); // a ready-made site, with no server
+const get = ready ? (await import('./static.js')).get : async u => { const r = await fetch(u), j = await r.json(); if (!r.ok) throw new Error(j.error); return j; };
 const NEWS = '<path d="M4 5h13v14H6a2 2 0 0 1-2-2zM17 9h3v8a2 2 0 0 1-2 2M7 9h7M7 12.500h7M7 16h4"/>';
 const CATS = { ai: 'AI', code: 'Coding', tech: 'Tech', gaming: 'Gaming', movies: 'Movies', music: 'Music', sports: 'Sports', auto: 'Cars & bikes', wow: 'Crazy stuff', space: 'Space', startups: 'Startups', careers: 'Jobs', law: 'Law' };
 const ICON = {
@@ -81,11 +82,11 @@ function render(top = true) {
   if (cat === 'films') body = '';
   else if ((open ?? home)?.error) body = `<p>${esc((open ?? home).error)}</p><button class="back" data-retry>Try again</button>`;
   else if (!d || (!d.stories.length && d.late)) body = waiting;
-  else if (open?.query) { const l = cat === 'all' ? d.stories : d.stories.filter(s => s.cat === cat); body = l.map(s => story(s)).join('') || '<p>Nothing found in the past two weeks. Try fewer words, or the All tab.</p>'; }
+  else if (open?.query) { const l = cat === 'all' ? d.stories : d.stories.filter(s => s.cat === cat); body = l.map(s => story(s)).join('') || `<p>Nothing found in ${ready ? 'the latest headlines' : 'the past two weeks'}. Try fewer words, or the All tab.</p>`; }
   else body = listHTML(d.stories, !open);
   if (cat === 'films') { const at = document.activeElement?.closest('#view button')?.dataset, sel = at && Object.entries(at).map(([k, x]) => `[data-${k}="${CSS.escape(x)}"]`)[0]; v.innerHTML = films.html(); v.scrollTop = top ? 0 : y; if (sel) v.querySelector(sel)?.focus({ preventScroll: true }); return; }
   if (cat === 'movies' && !open) body = `<button class="toFilms" data-cat="films"><b>${say('Film releases', 'புதுப் படங்கள்')}</b><span>${films.soon() ? say(`${films.soon()} out this week`, `இந்த வாரம் ${films.soon()}`) : say('See what’s coming', 'பார்க்க')}</span></button>` + body;
-  v.innerHTML = (open ? `<button class="back" data-back>${mode === 'world' ? 'Back to world news' : mode === 'in' ? 'Back to India' : say('Back to all Tamil Nadu', 'தமிழ்நாடு முழுவதும்')}</button>` : '') + (open || mode !== 'world' ? `<div class="top"><h2 ${tamil() ? 'lang="ta"' : ''}>${esc(title || say(mode === 'in' ? 'India today' : 'Tamil Nadu today', 'இன்றைய தமிழ்நாடு'))}</h2>${mode === 'tn' ? `<div class="lang" role="group" aria-label="Language"><button data-lang="en" aria-pressed="${lang === 'en'}">English</button><button data-lang="ta" lang="ta" aria-pressed="${lang === 'ta'}">தமிழ்</button></div>` : ''}</div>` : '') + body + (d && mode === 'tn' && !open ? KURAL : '') + (d ? `<p class="foot">Headlines link to the original publisher. ${mode === 'in' ? 'From The Hindu, The Indian Express, NDTV, BBC and Google News.' : mode === 'tn' ? 'From The Hindu, The Indian Express, BBC Tamil and Google News.' : open ? 'From Google News.' : 'From BBC, the Guardian, trade press and Google News.'} Subjects are sorted automatically, so a few may be misfiled.${mode === 'world' ? '' : ' State outlines: Victor Cazanave, CC BY 4.0.'}</p>` : '');
+  v.innerHTML = (open ? `<button class="back" data-back>${mode === 'world' ? 'Back to world news' : mode === 'in' ? 'Back to India' : say('Back to all Tamil Nadu', 'தமிழ்நாடு முழுவதும்')}</button>` : '') + (open || mode !== 'world' ? `<div class="top"><h2 ${tamil() ? 'lang="ta"' : ''}>${esc(title || say(mode === 'in' ? 'India today' : 'Tamil Nadu today', 'இன்றைய தமிழ்நாடு'))}</h2>${mode === 'tn' ? `<div class="lang" role="group" aria-label="Language"><button data-lang="en" aria-pressed="${lang === 'en'}">English</button><button data-lang="ta" lang="ta" aria-pressed="${lang === 'ta'}">தமிழ்</button></div>` : ''}</div>` : '') + body + (d && mode === 'tn' && !open ? KURAL : '') + (d ? `<p class="foot">Headlines link to the original publisher. ${ready ? 'Collected every hour from publishers’ own feeds.' : mode === 'in' ? 'From The Hindu, The Indian Express, NDTV, BBC and Google News.' : mode === 'tn' ? 'From The Hindu, The Indian Express, BBC Tamil and Google News.' : open ? 'From Google News.' : 'From BBC, the Guardian, trade press and Google News.'} Subjects are sorted automatically, so a few may be misfiled.${mode === 'world' ? '' : ' State outlines: Victor Cazanave, CC BY 4.0.'}</p>` : '');
   v.scrollTop = top ? 0 : y;
   for (const im of v.querySelectorAll('img')) im.onerror = () => im.remove();
 }
@@ -153,7 +154,7 @@ async function loadEdition(id = edId(), tries = 0) {
 function status() {
   $('status').hidden = mode === 'past'; if (mode === 'past') return;
   const d = mode === 'world' ? world : editions[edId()]; if (!d?.at) { $('status').textContent = say('Getting the latest headlines…', 'செய்திகளைப் பெறுகிறது…'); return; }
-  const t = new Date(d.at).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const t = new Date(d.at).toLocaleString([], { hour: 'numeric', minute: '2-digit', ...(Date.now() - d.at > 432e5 && { weekday: 'long' }) });
   $('status').textContent = mode === 'world' ? `Updated ${t}. ` + (d.scanned < d.total ? `Read ${d.scanned} of ${d.total}.` : 'Click any country.') : say(`Updated ${t}. Tap a ${mode === 'in' ? 'state' : 'district. Bigger kolams have more news'}.`, 'மாவட்டத்தைத் தொடவும். பெரிய கோலம், அதிகச் செய்திகள்.');
 }
 function setMode(m) {

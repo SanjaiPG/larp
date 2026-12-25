@@ -75,6 +75,7 @@ There is no build step. A small Node server reads the sources, sorts the stories
 | `lib/editions.js` | Sources for Tamil Nadu and India |
 | `lib/india.js`, `lib/places.js` | States, districts and countries |
 | `lib/films.js`, `lib/past.js` | Film calendar and time machine data |
+| `lib/pages.js`, `scripts/build.js` | Sources and builder for the GitHub Pages site |
 | `public/` | Everything in the browser |
 | `test/` | Tests |
 
@@ -95,7 +96,7 @@ All routes answer `GET` requests with JSON.
 
 ## Privacy
 
-larp has no accounts, analytics or cookies. Your subjects and settings stay in your browser. Searches go to Google News, fonts load from Google Fonts, and pictures load from the publishers and Wikimedia.
+larp has no accounts, analytics or cookies. Your subjects and settings stay in your browser. On your computer, searches go to Google News. On GitHub Pages, they stay in your browser, and the time machine asks Wikipedia and Wikidata directly. Your browser also contacts others: fonts load from Google Fonts, and pictures load from the publishers and Wikimedia.
 
 ## Known limits
 
@@ -103,18 +104,31 @@ larp has no accounts, analytics or cookies. Your subjects and settings stay in y
 - The time machine takes about five seconds the first time you open a new day. Some pins mark only the country.
 - Film dates change often, and some languages have no list for next year yet.
 
-## Use it on your phone
+## Put it on GitHub Pages
 
-[Render](https://render.com) can run larp so it opens on any device. `render.yaml` holds the settings.
+GitHub can collect the news every hour and publish larp as a ready-made site that opens on any device. `.github/workflows/pages.yml` does the work.
 
-1. Push the code to GitHub.
-2. On Render, choose **New > Blueprint** and pick this repository.
-3. Confirm the deploy, then open the `onrender.com` address it gives you.
-4. On your phone, open that address and add it to your home screen from the browser menu.
+1. On a free GitHub account, make the repository public: **Settings > General > Change repository visibility**.
+2. Choose **Settings > Pages > Source > GitHub Actions**.
+3. Push to `main`, or open **Actions > Update larp > Run workflow**.
+4. Open `https://<your user name>.github.io/larp/`, and add it to your phone's home screen from the browser menu.
 
-On the free plan, larp goes to sleep after 15 minutes without a visit. The next visit takes about a minute to wake it, and the news is collected again from the start.
+It updates every hour from about 5 AM to midnight in India. GitHub sometimes starts late, and it pauses the schedule after 60 days without activity in the repository. **Run workflow** updates it at any time.
 
-There is no login, so anyone who has the address can open it. Search engines are asked not to list it. larp is made for **personal use**: Google News RSS, used for country news and search, is for personal, non-commercial use only.
+The published site differs from the one on your computer:
+
+| | On your computer | On GitHub Pages |
+|---|---|---|
+| News | Fetched as you read | Collected every hour |
+| Sources | Publishers and Google News | Publishers' own feeds only |
+| Search, districts and countries | Look up fresh stories | Look through the collected stories |
+| Time machine | Live | Live |
+
+To try that version yourself, `npm run build` writes it to `dist/`, which any web server can show.
+
+The site has no login, so anyone who has the address can open it. Search engines are asked not to list it. larp is a **personal, non-commercial** project: check each publisher's terms before using it for anything more. Google News RSS is for personal use only, so the published site never uses it.
+
+`render.yaml` is there too, if you would rather run the full server on [Render](https://render.com).
 
 ## Credits
 
